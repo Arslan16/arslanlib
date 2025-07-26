@@ -85,7 +85,7 @@ class ConvertedModelData(Generic[T]):
         return f"{self.__dict__!r}"
 
 
-class UserTableBase(Table):
+class UserTable(Table):
     __abstract__ = True
     
     id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
@@ -98,7 +98,7 @@ class UserTableBase(Table):
     dt_dateupd = Column(DateTime, default=datetime.now)
 
 
-class ClientTableBase(Table):
+class ClientTable(Table):
     __abstract__ = True
 
     id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
@@ -136,3 +136,20 @@ class BotTable(Table):
     l_admin_ids = Column(postgresql.ARRAY(BigInteger), nullable=True, default=[])
     i_bug_report_chat = Column(BigInteger, nullable=True)
 
+
+class BotMessageTable(Table):
+    __tablename__ = "t_bot_messages"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    i_order_number = Column(SmallInteger)
+    s_name = Column(String)
+    s_value = Column(String)
+    s_description = Column(String)
+
+
+class ReferalTable(Table):
+    __tablename__ = "t_referals"
+    id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
+    i_sponsor_id = Column(BigInteger)
+    i_referal_id = Column(BigInteger)
+    dt_dateupd = Column(DateTime, default=datetime.now)

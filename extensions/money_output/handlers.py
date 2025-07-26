@@ -1,0 +1,106 @@
+from aiogram import Router, F
+from aiogram.types import CallbackQuery, Message
+from aiogram.fsm.context import FSMContext
+
+from standart_library.main import *
+from standart_library.custom_logger import *
+from standart_library.utils import *
+
+from .states import MoneyOutputState
+from .database_utils import get_client_balance, update_client_balance
+from .keyboards import *
+from .source import *
+from .message_utils import *
+
+
+money_output_rt = Router()
+
+
+@money_output_rt.callback_query(F.data == "get_money")
+async def get_money_btn_handler(callback: CallbackQuery, state: FSMContext, session: AsyncSession):
+    logger.info("get_money_btn_handler")
+    await bot.delete_previous_messages(callback.from_user.id)
+    await state.set_state(MoneyOutputState.choose_money_output_type)
+    i_balance = await get_client_balance(callback.from_user.id, session)
+    if i_balance > 0:
+        s_choose_output_type = await get_message_value(TEXTS.CHOOSE_OUTPUT_TYPE, session)
+        await bot.send_message(callback.from_user.id, s_choose_output_type, reply_markup=get_choose_money_output_keyboard())
+        await send_message_to_admin("Пользователь нажал кнопку 'Получить выплаты'. Предложено ввести метод", callback)
+        await write_log_info("Пользователь нажал 'Получить выплаты'. Предложено ввести метод", {log_i_user_id: callback.from_user.id, user: standart_user_arguments(callback), "i_balance": i_balance})
+    else:
+        await write_log_info("Пользователь нажал 'Получить выплаты'. Баланс 0", {log_i_user_id: callback.from_user.id, user: standart_user_arguments(callback)})
+        s_balance_zero = await get_message_value(TEXTS.BALANCE_ZERO, session)
+        await bot.send_message(callback.from_user.id, s_balance_zero)
+
+
+@money_output_rt.callback_query(MoneyOutputState.choose_money_output_type, F.data.contains("output_type"))
+async def output_type_btn_handler(callback: CallbackQuery, state: FSMContext):
+    await bot.delete_previous_messages(callback.from_user.id)
+    await state.set_state(MoneyOutputState.get_payments)
+    money_output_type = callback.data.replace("output_type_", "")
+    money_output_for_admin = "На карту" if money_output_type == "cash" else "В счет договора"
+    await write_log_info("Пользователь выбрал метод", {log_i_user_id : callback.from_user.id, user: standart_user_arguments(callback), "money_output_type": money_output_for_admin})
+    await state.update_data(money_output_for_admin=money_output_for_admin)
+    await bot.send_message(callback.from_user.id, "Укажите сумму:")
+    await send_message_to_admin(f"Пользователь выбрал способ вывода - {money_output_for_admin}", callback)
+
+
+@money_output_rt.message(private_chat, MoneyOutputState.get_payments, F.text)
+async def get_sum_of_payments(message: Message, state: FSMContext, session: AsyncSession):
+    dict_data = await state.get_data()
+    await bot.delete_previous_messages(message.from_user.id)
+    await bot.append_message_id_to_delete_list(message.from_user.id, message.message_id)
+    if message.text.isdigit():
+        i_client_balance = await get_client_balance(message.from_user.id, session)
+        if int(message.text) <= i_client_balance and int(message.text) != 0 and i_client_balance != 0:
+            await state.set_state(None)
+            await write_log_info("Пользователь ввел сумму, которую хочет вывести", {log_i_user_id : message.from_user.id, user: standart_user_arguments(message), "i_sum": message.text})
+            await send_message_to_admin("Пользователь ввел сумму, которую хочет вывести", message)
+            s_await_administrator_response = await get_message_value(TEXTS.AWAITING_ADMINISTRATOR_MONEY_OUTPUT_RESPONSE, session)
+            sended_msg = await bot.send_message(message.from_user.id, s_await_administrator_response, save_message=False, reply_markup=get_cancel_money_output_keyboard())
+            await send_money_output_request_to_admin(message, dict_data.get("money_output_for_admin"), sended_msg.message_id)
+        else:
+            await send_message_to_admin("Пользователь ввел сумму, превышающую его баланс", message)
+            await write_log_info("Пользователь ввел сумму, превышающую его баланс", {log_i_user_id : message.from_user.id, user: standart_user_arguments(message), "sum": message.text})
+            s_balance_not_enought = await get_message_value(TEXTS.BALANCE_NOT_ENOUGHT, session)
+            await bot.send_message(message.from_user.id, s_balance_not_enought, reply_markup=get_back_to_profile_keyboard())
+    else:
+        await send_message_to_admin(f"Пользователь ввел некорректную сумму вывода - '{message.text}' ", message)
+        s_wrong_balance_number = await get_message_value(TEXTS.WRONG_BALANCE_NUMBER, session)
+        await bot.send_message(message.from_user.id, s_wrong_balance_number, reply_markup=get_back_to_profile_keyboard())
+
+
+@money_output_rt.callback_query(F.data.startswith("approve_money_output_"))
+async def approve_money_output(callback: CallbackQuery, session: AsyncSession):
+    l_data = callback.data.replace("approve_money_output_", "").split("_")
+    i_quantity, i_user_id, i_user_message_id = int(l_data[-3]), int(l_data[-2]), int(l_data[-1])
+    await update_client_balance(i_user_id, -1*abs(i_quantity), session)
+    await write_log_info("Администратор одобрил вывод", {log_i_user_id: callback.from_user.id, "admin": standart_user_arguments(callback), "i_client_id": i_user_id})
+    await bot.send_message(callback.from_user.id, f"Вы одобрили клиенту {i_user_id} вывод средств в размере {i_quantity}")
+    s_approved_money_output = await get_message_value(TEXTS.APPROVED_OUTPUT_USER, session)
+    await bot.send_message(i_user_id, s_approved_money_output, reply_markup=get_back_to_profile_keyboard())
+    await bot.delete_messages_from_different_users(approve_money_output_key(i_user_id))
+    await bot.delete_message(i_user_id, i_user_message_id)
+
+
+@money_output_rt.callback_query(F.data.startswith("reject_money_output_"))
+async def refuse_money_output(callback: CallbackQuery, session: AsyncSession):
+    l_data = callback.data.replace("approve_money_output_", "").split("_")
+    i_quantity, i_user_id, i_user_message_id = int(l_data[-3]), int(l_data[-2]), int(l_data[-1])
+    await write_log_info("Администратор отклонил запрос на вывод", {log_i_user_id: callback.from_user.id, "admin": standart_user_arguments(callback), "i_client_id": i_user_id})
+    await bot.send_message(callback.from_user.id, f"Вы отказали клиенту {i_user_id} вывод средств в размере {i_quantity}")
+    s_rejected_output = await get_message_value(TEXTS.REJECTED_OUTPUT, session)
+    await bot.send_message(i_user_id, s_rejected_output, reply_markup=get_back_to_profile_keyboard())
+    await bot.delete_messages_from_different_users(approve_money_output_key(i_user_id))
+    await bot.delete_message(i_user_id, i_user_message_id)
+
+
+@money_output_rt.callback_query(F.data == "cancel_money_output")
+async def cancel_money_output(callback: CallbackQuery, state: FSMContext, session: AsyncSession):
+    await state.clear()
+    await bot.delete_messages_from_different_users(approve_money_output_key(callback.from_user.id))
+    await bot.delete_message(callback.from_user.id, callback.message.message_id)
+    await send_message_to_admin("Отменил запрос на вывод средств", callback)
+    await write_log_info("Отменил запрос на вывод средств", {log_i_user_id: callback.from_user.id, user: standart_user_arguments(callback)})
+    s_user_cancel_output = await get_message_value(TEXTS.USER_CANCEL_OUTPUT_TEXT_TO_USER, session)
+    await bot.send_message(callback.from_user.id, s_user_cancel_output, reply_markup=get_back_to_profile_keyboard())    

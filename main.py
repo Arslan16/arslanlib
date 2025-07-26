@@ -6,6 +6,7 @@ from .custom_logger import init_loguru_logging, logger
 from .models import Table, ConvertedModelData, BotTable
 from .configure import execute_sql_from_file
 from .admin_commands import admin_rt, unknown_message_rt
+from .extensions.money_output import money_output_rt
 
 
 async def set_standart_dispatcher_settings():
@@ -34,12 +35,12 @@ async def setup_base_project_settings(v_in_l_admin_ids: list[int] = [],
     await bot.setup_bot_variables(bot_settings, shared_redis)
 
 
-async def start_project(v_in_bool_polling: bool = True, *aiogram_routers):
+async def start_project(v_in_bool_polling: bool = True, aiogram_routers: list = []):
     "Запускает бота, по умолчанию polling"
     await bot.delete_webhook()
     if len(aiogram_routers) > 0:
-        dispatcher.include_routers(aiogram_routers)
-    dispatcher.include_routers(admin_rt, unknown_message_rt) 
+        dispatcher.include_routers(*aiogram_routers)
+    dispatcher.include_routers(money_output_rt, admin_rt, unknown_message_rt) 
     if v_in_bool_polling is True:
         await dispatcher.start_polling(bot)
     else:

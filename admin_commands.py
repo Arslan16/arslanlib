@@ -6,7 +6,7 @@ from aiogram.filters.command import Command
 from sqlalchemy import distinct, select
 from datetime import datetime
 from aiogram.fsm.context import FSMContext
-from sqlalchemy import func, text as sqltext
+from sqlalchemy import text as sqltext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .utils import *
@@ -14,7 +14,7 @@ from .states import *
 from .keyboards import *
 from .custom_logger import *
 
-from models import UserTable, ClientTableBase
+from models import UserTable
 
 admin_rt = Router()
 unknown_message_rt = Router()
