@@ -1,0 +1,7 @@
+# Python Directories
+build
+__pycache__
+*/__pycache__
+
+# Virtual Environments
+.venv
