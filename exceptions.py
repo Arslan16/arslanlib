@@ -1,0 +1,6 @@
+class DotenvFileNotFoundError(Exception):
+    ...
+
+
+class DotenvVariableRequiredError(Exception):
+    ...
