@@ -1,7 +1,7 @@
 import sqlparse
 import inspect
 from datetime import datetime
-from sqlalchemy import Column, String, JSON, DateTime, BigInteger, Boolean, SmallInteger, Date, Time
+from sqlalchemy import Column, String, JSON, DateTime, BigInteger, Boolean, SmallInteger, Date, Time, Integer
 from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import DeclarativeBase, DeclarativeMeta
 from sqlalchemy.dialects import postgresql
@@ -135,6 +135,7 @@ class BotTable(Table):
     s_bot_token = Column(String, unique=True)
     l_admin_ids = Column(postgresql.ARRAY(BigInteger), nullable=True, default=[])
     i_bug_report_chat = Column(BigInteger, nullable=True)
+    bool_sending_active = Column(Boolean)
 
 
 class BotMessageTable(Table):

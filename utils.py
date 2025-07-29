@@ -77,3 +77,17 @@ def is_number_correct(v_in_s_phone: str) -> bool:
     v_in_s_phone = v_in_s_phone.replace("-", "").replace(" ", "").replace("+", "")
     pattern = r"^(?:7[3-9]\d{9}|8[3-9]\d{9})$"
     return bool(re.match(pattern, v_in_s_phone))
+
+
+async def get_users_by_date_range_for_newsletter(v_in_start_date: datetime, v_in_end_date: datetime, v_in_session: AsyncSession):
+    try:
+        stmt = select(distinct(UserTable.i_user_id)
+                    ).where(UserTable.dt_dateupd.between(v_in_start_date, v_in_end_date))
+        debug_compile_sql_queries(stmt)
+        result = await v_in_session.execute(stmt)
+        result = list(result.all())
+        logger.debug(result)
+        return result
+    except Exception as exc:
+        await write_log_error(exc)
+

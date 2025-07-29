@@ -8,4 +8,4 @@ class DateSelection(StatesGroup):
 
 class AdminState(StatesGroup):
     admin = State()
-
+    newsletter = State()

@@ -1,10 +1,10 @@
 import aiofiles
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 from loguru import logger
 
+from .init_settings import bot_async_sessionmaker
 
-async def execute_sql_from_file(v_in_s_file_path: str, v_in_session: AsyncSession):
+async def execute_sql_from_file(v_in_s_file_path: str):
     """
     Читает SQL-запросы из файла и выполняет их поочередно через AsyncSession.
 
@@ -26,11 +26,11 @@ async def execute_sql_from_file(v_in_s_file_path: str, v_in_session: AsyncSessio
         sql_commands = [command.strip() for command in sql_commands if command.strip()]
 
         # Выполняем каждую команду поочередно
-        async with v_in_session.begin():  # Начинаем транзакцию
+        async with bot_async_sessionmaker() as session:  # Начинаем транзакцию
             for command in sql_commands:
                 if command:
-                    await v_in_session.execute(text(command))  # Выполняем каждую команду
-
+                    await session.execute(text(command))  # Выполняем каждую команду
+            await session.commit()
         logger.info(f"SQL миграция успешно выполнена из файла {v_in_s_file_path}.")
         return None
     except Exception as e:

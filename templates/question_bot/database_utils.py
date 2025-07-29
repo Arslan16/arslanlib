@@ -1,0 +1,33 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ...custom_logger import *
+from .models import *
+
+
+async def get_question(v_in_i_user_id: int, v_in_i_question_number: int, v_in_session: AsyncSession) -> str | None:
+    try:
+        stmt = select(QuestionsTable.s_text).where(QuestionsTable.i_order_number == v_in_i_question_number)
+        result = await v_in_session.scalar(stmt)
+        if isinstance(result, str):
+            return result.replace("\\n", "\n")
+        return None
+    except Exception as exc:
+        await write_log_error(exc, {log_i_user_id: v_in_i_user_id, "i_question_number": v_in_i_question_number})
+        return None
+
+
+async def save_to_t_answers(v_in_i_user_id: int, v_in_s_question: str, v_in_s_answer: str, v_in_session: AsyncSession):
+    try:
+        incoming_answer = AnswersTable(
+            i_user_id=v_in_i_user_id,
+            s_question=v_in_s_question,
+            s_answer=v_in_s_answer
+        )
+        v_in_session.add(incoming_answer)
+        await v_in_session.commit()
+        await write_log_info(successful_save(AnswersTable),  {log_i_user_id: v_in_i_user_id, "s_question": v_in_s_question, "s_answer": v_in_s_answer})
+    except Exception as exc:
+        await write_log_error(exc, {log_i_user_id: v_in_i_user_id, "s_question": v_in_s_question, "s_answer": v_in_s_answer})
+
+

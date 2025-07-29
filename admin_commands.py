@@ -1,7 +1,5 @@
-import asyncio
 from aiogram import Router, F
-from aiogram.types import ContentType, CallbackQuery, Message, ErrorEvent
-from aiogram.exceptions import TelegramRetryAfter
+from aiogram.types import ContentType, CallbackQuery, Message
 from aiogram.filters.command import Command
 from sqlalchemy import distinct, select
 from datetime import datetime
@@ -14,29 +12,14 @@ from .states import *
 from .keyboards import *
 from .custom_logger import *
 
-from models import UserTable
-
 admin_rt = Router()
 unknown_message_rt = Router()
 
 
-@admin_rt.error()
-async def exception_handler(event: ErrorEvent):
-    user_data = None
-    i_user_id = None
-    if hasattr(event.update, "callback_query") and isinstance(event.update.callback_query, CallbackQuery):
-        user_data = standart_user_arguments(event.update.callback_query)
-        i_user_id = event.update.callback_query.from_user.id
-    if hasattr(event.update, "message") and isinstance(event.update.message, Message):
-        user_data = standart_user_arguments(event.update.message)
-        i_user_id = event.update.message.from_user.id
-    await write_log_error(event.exception, {log_i_user_id: i_user_id, user: user_data})
-
-
 @admin_rt.callback_query(lambda c: c.data.startswith("change_month_"))
-async def change_month_handler(callback_query: CallbackQuery):
+async def change_month_handler(callback: CallbackQuery):
     try:
-        data = callback_query.data.split("_")
+        data = callback.data.split("_")
         year = int(data[2])
         month = int(data[3])
         # Проверка границ месяца
@@ -47,48 +30,74 @@ async def change_month_handler(callback_query: CallbackQuery):
             month = 1
             year += 1
         await bot.edit_message_reply_markup(
-            chat_id=callback_query.from_user.id,
-            message_id=callback_query.message.message_id,
+            chat_id=callback.from_user.id,
+            message_id=callback.message.message_id,
             reply_markup=generate_calendar_markup(year, month)
         )
     except Exception as exc:
-        await write_log_error(exc, {log_i_user_id: callback_query.from_user.id, "user": standart_user_arguments(callback_query)})
+        await write_log_error(exc, {log_i_user_id: callback.from_user.id, "user": standart_user_arguments(callback)})
 
 
 @admin_rt.callback_query(DateSelection.start_date)
-async def f_start_date(callback_query: CallbackQuery, state: FSMContext):
-    await bot.delete_message(callback_query.from_user.id, callback_query.message.message_id)
-    data = callback_query.data.split("_")
+async def f_start_date(callback: CallbackQuery, state: FSMContext):
+    data = callback.data.split("_")
     date_obj = datetime.now()
     cur_year = int(date_obj.strftime('%#Y'))
     cur_month = int(date_obj.strftime('%#m'))
     if data[0] == "day":
+        await bot.delete_message(callback.from_user.id, callback.message.message_id)
         day, month, year = data[1], data[2], data[3]
         start_date = f"{day}.{month}.{year}"
+        logger.debug(f"admin_commands.py f_start_date Выбрана дата начала: {start_date}")
         await state.update_data(start_date=start_date)
-        await bot.send_message(callback_query.from_user.id, "Выберите дату окончания:", reply_markup=generate_calendar_markup(cur_year, cur_month))
+        await bot.send_message(callback.from_user.id, "Выберите дату окончания:", reply_markup=generate_calendar_markup(cur_year, cur_month))
         await state.set_state(DateSelection.end_date)
 
 
 @admin_rt.callback_query(DateSelection.end_date)
-async def f_end_date(callback_query: CallbackQuery, state: FSMContext, session: AsyncSession):
-    await bot.delete_message(callback_query.from_user.id, callback_query.message.message_id)
-    data = callback_query.data.split("_")
+async def f_end_date(callback: CallbackQuery, state: FSMContext, session: AsyncSession):
+    data = callback.data.split("_")
     dict_data = await state.get_data()
     if data[0] == "day":
+        await bot.delete_message(callback.from_user.id, callback.message.message_id)
         day, month, year = data[1], data[2], data[3]
-        end_date = f"{day}.{month}.{year}"
-        end_date = datetime.strptime(end_date, '%d.%m.%Y')
+        end_date = datetime.strptime(f"{day}.{month}.{year} 23:59:59", '%d.%m.%Y %H:%M:%S')
+        logger.debug(f"admin_commands.py f_end_date Выбрана дата конца: {end_date}")
         user_data = await state.get_data()
         start_date =  datetime.strptime(user_data.get("start_date"), "%d.%m.%Y")
         if dict_data["type_operation"] == "usr":
-            await export_from_table_and_send(callback_query.from_user.id, start_date, end_date, UserTable, session)
+            await export_from_table_and_send(callback.from_user.id, start_date, end_date, callback.from_user.id, UserTable, session)
         if dict_data["type_operation"] == "clients":
-            await export_from_table_and_send(callback_query.from_user.id, start_date, end_date, ClientTable, session)
+            await export_from_table_and_send(callback.from_user.id, start_date, end_date, callback.from_user.id, ClientTable, session)
+        if dict_data["type_operation"] == "send_all":
+            await state.set_state(AdminState.newsletter)
+            msg = await bot.send_message(callback.from_user.id, "Введите текст рассылки", reply_markup=get_cancel_newsletter())
+            await state.update_data(start_date=start_date.strftime('%d.%m.%Y'), end_date=end_date.strftime('%Y-%m-%d %H:%M:%S'), i_msg_id=msg.message_id)
+            return
         await state.clear()
 
 
-@admin_rt.message(Command("usr"))
+@admin_rt.message(AdminState.newsletter, F.text)
+async def input_text_to_newsletter(message: Message, state: FSMContext, session: AsyncSession):
+    await state.set_state(None)
+    dict_data = await state.get_data()
+    await bot.delete_message(message.from_user.id, dict_data["i_msg_id"])
+    if len(message.text) > 0:
+        start_date =  datetime.strptime(dict_data.get("start_date"), "%d.%m.%Y")
+        end_date = datetime.strptime(dict_data["end_date"], '%Y-%m-%d %H:%M:%S')
+        l_users = await get_users_by_date_range_for_newsletter(start_date, end_date, session)
+        await send_newsletter(message.from_user.id, message.text, l_users, session)
+    else:
+        await bot.send_message(message.from_user.id, "Длина сообщений должна быть больше 0")
+
+
+@admin_rt.callback_query(AdminState.newsletter)
+async def cancel_newsletter_btn_handler(callback: CallbackQuery, state: FSMContext):
+    await state.clear()
+    await bot.delete_message(callback.from_user.id, callback.message.message_id)
+
+
+@admin_rt.message(Command("usr"), private_chat)
 async def usr_command_handler(message: Message, state: FSMContext):
     if message.from_user.id in bot.settings.l_admin_ids:
         date_obj = datetime.now()
@@ -97,7 +106,7 @@ async def usr_command_handler(message: Message, state: FSMContext):
         await state.set_state(DateSelection.start_date)
 
 
-@admin_rt.message(Command("clients"))
+@admin_rt.message(Command("clients"), private_chat)
 async def drop_to_excel(message: Message, state: FSMContext):
     if message.from_user.id in bot.settings.l_admin_ids:
         date_obj = datetime.now()
@@ -106,80 +115,50 @@ async def drop_to_excel(message: Message, state: FSMContext):
         await state.set_state(DateSelection.start_date)
 
 
+@admin_rt.message(Command("dt_send_all"), private_chat)
+async def drop_to_excel(message: Message, state: FSMContext):
+    if message.from_user.id in bot.settings.l_admin_ids:
+        if bot.settings.bool_sending_active is False:
+            date_obj = datetime.now()
+            msg = await bot.send_message(message.from_user.id,"Выберите дату начала:", reply_markup=generate_calendar_markup(date_obj.year, date_obj.month))
+            await state.update_data(msg_id=msg.message_id, type_operation="send_all")
+            await state.set_state(DateSelection.start_date)
+        else:
+            await bot.send_message(message.from_user.id, "Другая рассылка уже активна!")
+
+
 @admin_rt.message(Command("send_all"), private_chat)
 async def send_message_all(message: Message, session: AsyncSession):
     """Формат: /send_all start_id end_id *Текст. Отправляет текст пользователям начиная с пользователя start_id
      и заканчивая пользователем (end_id минус start_id)"""
+    logger.info(f"Функция send_message_all Активирована!")
     if message.from_user.id in bot.settings.l_admin_ids:
-        report = ["Отчет о рассылке\nuser_id user_name status\n\n"]
-        txt = message.text.replace('/send_all ', '')
-        msg = txt.split(" ", maxsplit=2)
-        start_id, end_id, msg = int(msg[0]), int(msg[1]), msg[2]
-        limit = end_id - start_id
-        if len(msg) > 0:
-            for chat in bot.settings.l_admin_ids:
-                try:
-                    if chat != message.from_user.id: await bot.send_message(chat, text=f"Рассылка:\n{msg}")
-                except Exception as e:
-                    logger.error(e)
-
-            result = await session.execute(select(distinct(UserTable.i_user_id).label("i_user_id"), UserTable.s_username).offset(start_id-1).limit(limit))
-            
-            chats = result.mappings().fetchall()
-            counter = 1
-            for chat in bot.settings.l_admin_ids: 
-                try:
-                    await bot.send_message(chat_id=chat, text=f'всего пользователей: {len(chats)}')
-                except Exception as e:
-                    logger.error(e)
-            for chat in chats:
-                status = ""
-                try:
-                    status += f"{counter}. id:{chat['i_user_id']} @{chat['s_username']} "
-                    await bot.send_message(chat['i_user_id'], text=msg)
-                    status += "ОК\n"
-                    report.append(status)
-                    counter += 1
-                    await asyncio.sleep(2)
-                except TelegramRetryAfter as e:
-                    logger.error(f"{e} \nрассылка отложена на 5 минут")
-                    for chat_id in bot.settings.l_admin_ids: 
-                        try:
-                            await bot.send_message(chat_id, str(e))
-                        except Exception as e:
-                            logger.error(f"admin_commands.py Отправка админам {e}")
-                    logger.error(e)
-                    await asyncio.sleep(300)
-                    await bot.send_message(chat['i_user_id'], text=msg)
-                    status += "ОК\n"
-                    report.append(status)
-                    counter += 1
-                except Exception as e:
-                    logger.error(e)
-                    status += f"BAD {e}\n"
-                    report.append(status)
-                    counter += 1
-                    await asyncio.sleep(2)
-                    logger.error(f'Ошибка при рассылке сообщения: {e}')
-
-            report = " ".join(report)
-            logger.info(report)
-
-            for chat in bot.settings.l_admin_ids:
-                try:
-                    await bot.send_message(chat_id=chat, text=report)
-                except Exception as e:
-                    logger.error(f"admin_commands.py send_message_all ERROR {e}")
-        else: 
-            await bot.send_message(chat_id=message.from_user.id, 
-                text='Не правильный формат команды! Формат:\n/send_all start_id end_id *Текст сообщения ')
-    else: 
+        logger.info(f"if message.from_user.id in bot.settings.l_admin_ids: {message.from_user.id in bot.settings.l_admin_ids}") 
+        logger.info(f"{bot.settings.bool_sending_active=}")
+        if bot.settings.bool_sending_active is False:
+            logger.info(f"if bot.settings.bool_sending_active is False {bot.settings.bool_sending_active=}")
+            txt = message.text.replace('/send_all ', '')
+            msg = txt.split(" ", maxsplit=2)
+            start_id, end_id, msg = int(msg[0]), int(msg[1]), msg[2]
+            limit = end_id - start_id + 1
+            if len(msg) > 0:
+                logger.info("admin_commands.py:108 send_message_all Рассылка активирована!")
+                result = await session.execute(select(distinct(UserTable.i_user_id).label("i_user_id"), UserTable.id).order_by(UserTable.id).offset(start_id-1).limit(limit))
+                await send_newsletter(message.from_user.id, msg, result.all(), session)
+            else: 
+                await bot.send_message(chat_id=message.from_user.id, 
+                    text='Не правильный формат команды! Формат:\n/send_all start_id end_id *Текст сообщения ')
+        else:
+            logger.info("admin_commands.py:168 send_message_all Другая рассылка уже активирована!")
+            # await bot.send_message(message.from_user.id, "Другая рассылка уже активна, подождите!")
+    else:
+        logger.info(f"У пользователя не достаточно прав!") 
         await bot.send_message(chat_id=message.from_user.id, text="Не достаточно прав!")
 
 
 @admin_rt.message(Command("get_chat"))
 async def get_chat_handler(message: Message):
-    print(f"{message.chat.id}")
+    logger.info(f"get_chat_handler {message.chat.id=}")
     await bot.send_message(message.chat.id, text=f"{message.chat.id}")
 
 

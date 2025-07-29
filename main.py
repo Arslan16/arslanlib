@@ -1,3 +1,4 @@
+from aiogram import Router
 from sqlalchemy import select
 
 from .init_settings import *
@@ -35,7 +36,7 @@ async def setup_base_project_settings(v_in_l_admin_ids: list[int] = [],
     await bot.setup_bot_variables(bot_settings, shared_redis)
 
 
-async def start_project(v_in_bool_polling: bool = True, aiogram_routers: list = []):
+async def start_project(v_in_bool_polling: bool = True, *aiogram_routers: tuple[Router]):
     "Запускает бота, по умолчанию polling"
     await bot.delete_webhook()
     if len(aiogram_routers) > 0:

@@ -38,3 +38,8 @@ def generate_calendar_markup(year, month) -> InlineKeyboardMarkup:
     keyboard.inline_keyboard.append([prev_button, next_button])
     return keyboard
 
+
+def get_cancel_newsletter():
+    cancel_btn = InlineKeyboardButton(text="Отменить", callback_data="cancel_newsletter")
+    ikb_markup = InlineKeyboardMarkup(inline_keyboard=[[cancel_btn]])
+    return ikb_markup

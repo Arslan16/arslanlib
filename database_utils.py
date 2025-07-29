@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, exists, or_, and_
+from sqlalchemy import select, delete, exists, or_, and_, distinct
 
 from models import *
 from .models import *
@@ -169,3 +169,15 @@ async def get_client(v_in_i_user_id: int, v_in_session: AsyncSession) -> ClientT
     except Exception as exc:
         await write_log_error(exc, {log_i_user_id: v_in_i_user_id})
 
+
+async def get_users_by_date_range_for_newsletter(v_in_start_date: datetime, v_in_end_date: datetime, v_in_session: AsyncSession):
+    try:
+        stmt = select(distinct(UserTable.i_user_id)
+                    ).where(UserTable.dt_dateupd.between(v_in_start_date, v_in_end_date))
+        debug_compile_sql_queries(stmt)
+        result = await v_in_session.execute(stmt)
+        result = list(result.all())
+        logger.debug(result)
+        return result
+    except Exception as exc:
+        await write_log_error(exc)
