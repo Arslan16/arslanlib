@@ -2,7 +2,6 @@ from datetime import datetime, timedelta
 from typing import Callable, Dict, Any, Awaitable
 from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, Message, CallbackQuery
-from loguru import logger
 
 from .utils import is_disallowed_user_exists
 from .init_settings import bot

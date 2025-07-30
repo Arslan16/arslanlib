@@ -2,9 +2,9 @@ from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
 
-from standart_library.main import *
-from standart_library.custom_logger import *
-from standart_library.utils import *
+from ...main import *
+from ...custom_logger import *
+from ...utils import *
 
 from .states import MoneyOutputState
 from .database_utils import get_client_balance, update_client_balance

@@ -1,8 +1,11 @@
-from ...models import *
+from sqlalchemy import Column, BigInteger, Integer, String, DateTime
+from datetime import datetime
+
+from ...models import Table
 
 
 class QuestionsTable(Table):
-    __tablename__ = "t_questions"
+    __abstract__ = True
     
     id = Column(BigInteger, autoincrement=True, primary_key=True)
     s_text = Column(String)
@@ -10,7 +13,7 @@ class QuestionsTable(Table):
 
 
 class AnswersTable(Table):
-    __tablename__ = "t_answers"
+    __abstract__ = True
     
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     i_user_id = Column(BigInteger)

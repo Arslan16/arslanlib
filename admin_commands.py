@@ -11,6 +11,9 @@ from .utils import *
 from .states import *
 from .keyboards import *
 from .custom_logger import *
+from .init_settings import RADIK_ID
+from .model_registry import models_registrator
+
 
 admin_rt = Router()
 unknown_message_rt = Router()
@@ -66,9 +69,9 @@ async def f_end_date(callback: CallbackQuery, state: FSMContext, session: AsyncS
         user_data = await state.get_data()
         start_date =  datetime.strptime(user_data.get("start_date"), "%d.%m.%Y")
         if dict_data["type_operation"] == "usr":
-            await export_from_table_and_send(callback.from_user.id, start_date, end_date, callback.from_user.id, UserTable, session)
+            await export_from_table_and_send(callback.from_user.id, start_date, end_date, models_registrator.UserTable, session)
         if dict_data["type_operation"] == "clients":
-            await export_from_table_and_send(callback.from_user.id, start_date, end_date, callback.from_user.id, ClientTable, session)
+            await export_from_table_and_send(callback.from_user.id, start_date, end_date, models_registrator.ClientTable, session)
         if dict_data["type_operation"] == "send_all":
             await state.set_state(AdminState.newsletter)
             msg = await bot.send_message(callback.from_user.id, "Введите текст рассылки", reply_markup=get_cancel_newsletter())
@@ -143,7 +146,7 @@ async def send_message_all(message: Message, session: AsyncSession):
             limit = end_id - start_id + 1
             if len(msg) > 0:
                 logger.info("admin_commands.py:108 send_message_all Рассылка активирована!")
-                result = await session.execute(select(distinct(UserTable.i_user_id).label("i_user_id"), UserTable.id).order_by(UserTable.id).offset(start_id-1).limit(limit))
+                result = await session.execute(select(distinct(models_registrator.UserTable.i_user_id).label("i_user_id"), models_registrator.UserTable.id).order_by(models_registrator.UserTable.id).offset(start_id-1).limit(limit))
                 await send_newsletter(message.from_user.id, msg, result.all(), session)
             else: 
                 await bot.send_message(chat_id=message.from_user.id, 

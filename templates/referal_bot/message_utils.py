@@ -1,6 +1,6 @@
 from aiogram.types import Message
 
-from standart_library.init_settings import bot
+from ...init_settings import bot
 from .keyboards import get_money_output_admin_approve_keyboard
 from .source import *
 

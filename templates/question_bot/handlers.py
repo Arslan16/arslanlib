@@ -1,16 +1,14 @@
 from aiogram import Router, F
-from aiogram.types import CallbackQuery, Message
-from aiogram.filters.command import Command
+from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Callable
 
 from ...utils import private_chat
 from ...custom_logger import *
 from ...message_utils import *
 from .states import *
 from .database_utils import save_to_t_answers, get_question
-from .message_utils import handle_question, start_asking_questions
+from .message_utils import handle_question
 
 
 question_rt = Router()

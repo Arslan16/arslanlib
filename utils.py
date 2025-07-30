@@ -12,8 +12,7 @@ from .custom_logger import *
 from .states import *
 from .database_utils import *
 from .message_utils import *
-from .models import *
-from models import *
+from .model_registry import models_registrator
 
 
 private_chat = F.chat.type == "private"
@@ -81,8 +80,8 @@ def is_number_correct(v_in_s_phone: str) -> bool:
 
 async def get_users_by_date_range_for_newsletter(v_in_start_date: datetime, v_in_end_date: datetime, v_in_session: AsyncSession):
     try:
-        stmt = select(distinct(UserTable.i_user_id)
-                    ).where(UserTable.dt_dateupd.between(v_in_start_date, v_in_end_date))
+        stmt = select(distinct(models_registrator.UserTable.i_user_id)
+                    ).where(models_registrator.UserTable.dt_dateupd.between(v_in_start_date, v_in_end_date))
         debug_compile_sql_queries(stmt)
         result = await v_in_session.execute(stmt)
         result = list(result.all())

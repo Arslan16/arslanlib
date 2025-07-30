@@ -4,13 +4,13 @@ from aiogram.types import InlineKeyboardMarkup, ReplyKeyboardMarkup
 from redis.asyncio.client import Redis
 from loguru import logger
 
-from .models import BotTable, ConvertedModelData
+from .models import ConvertedModelData, BotTableBase
 
 
 class CustomBot(Bot):
-    settings: BotTable = ConvertedModelData(l_admin_ids=[])
+    settings: BotTableBase = ConvertedModelData(l_admin_ids=[])
 
-    async def setup_bot_variables(self, v_in_settings: BotTable, v_in_redis: Redis):
+    async def setup_bot_variables(self, v_in_settings: BotTableBase, v_in_redis: Redis):
         if not hasattr(v_in_settings, "l_admin_ids") and not hasattr(v_in_settings, "l_money_admin_ids"): 
             logger.error("BotSettings hasn't attributes l_admin_ids and l_money_admin_ids. Abort!")
             exit()

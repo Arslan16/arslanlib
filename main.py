@@ -4,10 +4,10 @@ from sqlalchemy import select
 from .init_settings import *
 from .middlewares import *
 from .custom_logger import init_loguru_logging, logger
-from .models import Table, ConvertedModelData, BotTable
+from .models import Table, ConvertedModelData
 from .configure import execute_sql_from_file
 from .admin_commands import admin_rt, unknown_message_rt
-from .extensions.money_output import money_output_rt
+from .model_registry import models_registrator
 
 
 async def set_standart_dispatcher_settings():
@@ -26,7 +26,7 @@ async def setup_base_project_settings(v_in_l_admin_ids: list[int] = [],
         logger.info("Применены базовые настройки проекта ...")
     await set_standart_dispatcher_settings()
     async with bot_async_sessionmaker() as session:
-        bot_settings = await session.scalar(select(BotTable).where(BotTable.s_bot_token == project_settings.BOT_TOKEN))
+        bot_settings = await session.scalar(select(models_registrator.BotTable).where(models_registrator.BotTable.s_bot_token == project_settings.BOT_TOKEN))
         if bot_settings is None:
             bot_settings = ConvertedModelData(s_bot_token=project_settings.BOT_TOKEN, 
                                               l_admin_ids=v_in_l_admin_ids, 
@@ -41,7 +41,7 @@ async def start_project(v_in_bool_polling: bool = True, *aiogram_routers: tuple[
     await bot.delete_webhook()
     if len(aiogram_routers) > 0:
         dispatcher.include_routers(*aiogram_routers)
-    dispatcher.include_routers(money_output_rt, admin_rt, unknown_message_rt) 
+    dispatcher.include_routers(admin_rt, unknown_message_rt) 
     if v_in_bool_polling is True:
         await dispatcher.start_polling(bot)
     else:

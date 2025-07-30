@@ -46,12 +46,12 @@ async def send_newsletter(v_in_i_sender_id: int, v_in_s_msg:str, v_in_l_chats: l
             except Exception as e:
                 logger.error(e)
         report = ["Отчет о рассылке\nuser_id user_name status\n\n"]
-        stmt = update(BotTable).values(bool_sending_active=True)
+        stmt = update(models_registrator.BotTable).values(bool_sending_active=True)
         debug_compile_sql_queries(stmt) 
         await v_in_session.execute(stmt)
         await v_in_session.commit()
         #bot.settings.bool_sending_active = ConvertedModelData(await session.scalar(select(BotTable).where(BotTable.s_bot_token == bot.token)))
-        bot.settings = ConvertedModelData(await v_in_session.scalar(select(BotTable).where(BotTable.s_bot_token == bot.token)))
+        bot.settings = ConvertedModelData(await v_in_session.scalar(select(models_registrator.BotTable).where(models_registrator.BotTable.s_bot_token == bot.token)))
         for chat in bot.settings.l_admin_ids: 
             try:
                 await bot.send_message(chat_id=chat, text=f'всего пользователей: {len(v_in_l_chats)}')
@@ -91,10 +91,10 @@ async def send_newsletter(v_in_i_sender_id: int, v_in_s_msg:str, v_in_l_chats: l
                 await bot.send_message(chat_id=chat, text=report)
             except Exception as e:
                 logger.error(f"admin_commands.py send_message_all ERROR {e}")
-        stmt = update(BotTable).values(bool_sending_active=False)
+        stmt = update(models_registrator.BotTable).values(bool_sending_active=False)
         debug_compile_sql_queries(stmt)
         await v_in_session.execute(stmt)
-        bot.settings = ConvertedModelData(await v_in_session.scalar(select(BotTable).where(BotTable.s_bot_token == bot.token)))
+        bot.settings = ConvertedModelData(await v_in_session.scalar(select(models_registrator.BotTable).where(models_registrator.BotTable.s_bot_token == bot.token)))
         await v_in_session.commit()
     except Exception as exc:
         await write_log_error(exc)

@@ -85,7 +85,7 @@ class ConvertedModelData(Generic[T]):
         return f"{self.__dict__!r}"
 
 
-class UserTable(Table):
+class UserTableBase(Table):
     __abstract__ = True
     
     id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
@@ -98,7 +98,7 @@ class UserTable(Table):
     dt_dateupd = Column(DateTime, default=datetime.now)
 
 
-class ClientTable(Table):
+class ClientTableBase(Table):
     __abstract__ = True
 
     id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
@@ -128,8 +128,8 @@ class DisallowedUserTable(Table):
     dt_dateupd = Column(DateTime, default=datetime.now)
 
 
-class BotTable(Table):
-    __tablename__ = "t_bots"
+class BotTableBase(Table):
+    __abstract__ = True
 
     id = Column(BigInteger, primary_key=True, index=True, default=1)
     s_bot_token = Column(String, unique=True)
@@ -147,10 +147,3 @@ class BotMessageTable(Table):
     s_value = Column(String)
     s_description = Column(String)
 
-
-class ReferalTable(Table):
-    __tablename__ = "t_referals"
-    id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
-    i_sponsor_id = Column(BigInteger)
-    i_referal_id = Column(BigInteger)
-    dt_dateupd = Column(DateTime, default=datetime.now)
