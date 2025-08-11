@@ -1,9 +1,21 @@
 # Примеры использования
-## Доработки которые нужно будет внести
-1. Способ изменения параметров Midlleware. У антиспама секунды и др.
-2. Сделать СУБД настраиваемой через .env
-3. Добавить логирование использования библиотеки в сеть на венеру, чтобы получать данные об использовании библиотеки. Что за бот и при нажатии на /start
-???? Пока не надо. 4. Добавить отключение библиотеки у пользователей
+## Введение
+ 
+`bklib` - фреймворк который включает в себя все стандартные функции и инструменты для создания ботов на базе `aiogram`+`sqlalchemy`
+
+Призван облегчить разработку и сконцентрировать внимание разработчика на основных целях и задачах конкретного бота и минимизировать время затраченное на внедрение и тестирование стандартного функционала, предоставляя набор наиболее часто используемых функций
+
+## requirements
+```
+aiogram==3.21.0
+dotenv==0.9.9
+loguru==0.7.3
+openpyxl==3.1.5
+python-dotenv==1.1.1
+redis==6.2.0
+sqlalchemy==2.0.41
+sqlparse==0.5.3
+```
 
 ## Базовая настройка
 ```python
@@ -27,51 +39,188 @@ import logging
 from admin import init_project_path
 from handlers import rt
 from models import *
-from standart_library import setup_base_project_settings, start_project
+from bklib import setup_base_project_settings, start_project
 
 
 async def start():
     init_project_path()
     await setup_base_project_settings(
-        v_in_l_admin_ids=[6611891635],
-        v_in_i_bug_report_chat = -4216719767,
-        v_in_logging_level = logging.INFO,
-        v_in_bool_send_report_to_bug_report_chat = True
+        v_in_l_admin_ids=[6611891635], # Список ИД администраторов бота
+        v_in_i_bug_report_chat = -4216719767, # Куда отправится сообщение об ошибке в случае ее возникновения
+        v_in_logging_level = logging.INFO, # При INFO показана стандартная информация. DEBUG - чтобы увидеть SQL запросы и прочее
+        v_in_bool_send_report_to_bug_report_chat = True # Будет ли отправлено сообщение об ошибке по умолчанию или нет
     )
-    await start_project(v_in_bool_poling=True, rt, unknown_message_rt) # Перечень всех Router используемых в проекте
+    await start_project(v_in_bool_poling=True, rt) # *routers Перечень всех Router используемых в проекте
 
 
 if __name__ == "__main__":
     asyncio.run(start())
 ```
+
 ### Функции доступные после применения `setup_base_project_settings`
-1. мидлварь на антиспам
-2. мидлварь на сессию с базой данных
-3. мидлварь на проверку пользователей на наличие в ЧС
-4. Отправка file_id в ответ на отправку боту медиа администратором бота
+1. Middleware на антиспам:
+
+    Пользователи, которые не состоят в списке админов могут отправлять сообщения раз в 2 секунды и нажимать кнопки раз в 1 секунду
+
+    На администраторов бота ограничение не действует
+
+2. Middleware на сессию с базой данных
+
+    К каждому Update от телеграма добавляется аргумент 'session' `AsyncSession`, получить его можно указав в обработчике апдейста аргумент session
+
+    ```python
+    from aiogram import Router
+    from aiogram.filters import CommandStart
+    from aiogram.types import Message
+    from aiogram.fsm.context import FSMContext
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from utils import save_to_t_users
+
+    rt = Router()
+
+    @rt.message(CommandStart())
+    async def start_message_handler(message: Message, state: FSMContext, session: AsyncSession):
+        await save_to_t_users(message, session) # Сохранение в таблицу t_users
+    ```
+3. Middleware на проверку пользователей на наличие в ЧС
+
+    `t_disallowed_users` - таблица созданная по умолчанию, хранит в себе id пользователей, апдейты от которых не будут обработаны
+
+4. Отправка `file_id` в ответ на отправку боту медиа для админов
+
+    Администраторам бота в случае отправки фото, видео, файла, аудио, видеосообщения будет отправлен `file_id` который сможет использовать бот чтобы отправлять медиа
+
 5. Выгрузка `t_users` на команду `/usr` для админов
+
+    При отправке боту команды `/usr` будет отправлена inline клавиатура в виде календаря для выбора диапазона выгрузки пользователей в excel
+
+    После выбора конца диапазона будет отправлен .xlsx документ с пользователями
+
 6. Выгрузка `t_clients` на команду `/clients` для админов
+
+    При отправке боту команды `/clients` будет отправлена inline клавиатура в виде календаря для выбора диапазона выгрузки клиентов в excel
+
+    После выбора конца диапазона будет отправлен .xlsx документ с клиентами
+
 7. Рассылка по `id` `/send_all start_id end_id text` для админов
+
+    `start_id` - id (Не путать с i_user_id) - ИД в таблице с которого начнется выборка, например - 1
+
+    `end_id` - id до которого будет производится выборка, например - 50
+
+    `text` - Сообщение которое будет отправлено пользователям
+
+    Пример команды:
+    ```
+    /send_all 1 50 Приветствую всех, в боте вышло крупное обновление ...
+    ```
+
+    Выбираются только уникальные user_id в заданном диапазоне. Если в `t_users` будет 50 одинаковых ИД то сообщение будет отправлено 1 раз
+
+    после активации бот начнет рассылку. Другие администраторы получает уведомление о начале рассылки и текст рассылки
+
 8. Рассылка по календарю по команде `/dt_send_all` для админов
+
+    При отправке боту команды `/dt_send_all` будет предложен календарь как для выгрузки `/usr` `/clients` после выбора диапазона будет предложено ввести сообщение, которое будет отправлено только тем пользователям, которые попали в заданный диапазон
+
 9. Добавление пользователя в ЧС по команде `/block user_id` и `/block @username` для админов
+
+    ```
+    /block 6611891635 # Заблокировать пользователя с таким ИД
+    /block @bk_inspector # Заблокировать пользователя с таким username
+    ```
+
+    После активации бот отправит сообщение:
+    ```
+    Пользователь заблокирован
+    ```
+
 10. Удаление пользователя из ЧС по команде `/unblock user_id` и `/unblock @username` для админов
+
+    ```
+    /unblock 6611891635 # Заблокировать пользователя с таким ИД
+    /unblock @bk_inspector # Заблокировать пользователя с таким username
+    ```
+
+    После активации бот отправит сообщение:
+    ```
+    Пользователь разблокирован
+    ```
+
+    `Примечание:` Если пользователь был заблокирован по `id` то и разблокировать его надо по `id`, аналогично для `@username` 
+    
+    Рекомендуется блокировать по `id` так как `id` неизменяем в отличие от `@username`
+
 11. Режим администратора по команде `/admin` для админов
+
+    Сообщения отправленные админом в этом режиме не будут пересылаться ему же (Другие админы получат его сообщение)
+
 12. Получение ИД Чата по команде `/get_chat`
 
+    `id` чата будет отправлено в тот же чат где была вызвана эта команда. `id` также будет отображено в консоли при режиме `DEBUG`
 
+## Переменные .env (Все обязательны)
+```
+| Переменная                              | Тип     | Пример / По умолчанию  | Описание               |
+|-----------------------------------------|---------|------------------------|------------------------|
+| BOT_TOKEN                               | string  | "••••"                 | Токен бота             |
+| DATABASE_MANAGEMENT_SYSTEM               | string  | "postgresql"           | dialect для SQLAlchemy |
+| DATABASE_MANAGEMENT_SYSTEM_ASYNC_DRIVER  | string  | "asyncpg"              | async driver           |
+| DATABASE_NAME                           | string  | "tst3_template_bot_db" | имя БД                 |
+| DATABASE_USER                           | string  | "postgres"             | юзер БД                |
+| DATABASE_PASSWORD                       | string  | "postgres"             | пароль                 |
+| HOST                                    | string  | "localhost"            | host для FastAPI       |
+| PORT                                    | int     | 8000                   | порт для FastAPI       |
+-------------------------------------------------------------------------------------------------------
+```
 ## Пример .env в корне проекта
 ```python
+# Непосредственно сам токен бота
 BOT_TOKEN = "*******************************************"
-DATABASE_MANAGMENT_SYSTEM = "postgresql"
-DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER = "asyncpg"
-DATABASE_NAME = "standart_library_project_db"
+# Название СУБД для engine 
+DATABASE_MANAGEMENT_SYSTEM = "postgresql"
+# Название драйвера для СУБД
+DATABASE_MANAGEMENT_SYSTEM_ASYNC_DRIVER = "asyncpg"
+# Название базы данных, обычно bot_username+_db
+DATABASE_NAME = "tst3_template_bot_db"
+# Имя пользователя от которого произойдет подключение
 DATABASE_USER = "postgres"
+# Пароль к пользователю
 DATABASE_PASSWORD = "postgres"
+# С каким HOST будет запущен FastAPI(Грядущие апдейты фреймворка) указывать обязательно хотя бы localhost
 HOST = "localhost"
+# На каком порту будет запущен FastAPI(Грядущие апдейты фреймворка) указывать обязательно (любое число)
 PORT = 8000
 ```
-## Базы данных
 
+Доступные СУБД + async драйвер:
+```python
+"postgresql+asyncpg"
+"sqlite+aiosqlite"
+"mysql+aiomysql"
+"mariadb+aiomysql"
+"oracle+async_fallback"
+"mssql+aioodbc"
+```
+## Возможные ошибки при работе с .env
+### DotenvFileNotFoundError
+```bash
+DotenvFileNotFoundError: Необходимы файлы .env
+```
+Означает что в корне проекта отсутствует файл `.env`. 
+
+**Как решить:** создать файл `.env` в корне проекта
+
+### DotenvVariableRequiredError
+```bash
+DotenvVariableRequiredError: Необходима переменная в .env - '{variable_name}'
+```
+Означает что какая либо из необходимых переменных отсутствует или неверно названа в `.env` (См. Пример `.env`)
+
+**Как решить:** создать переменную с необходимым именем в файле `.env`
+
+## Базы данных
 
 ## Стандартные модели
 ### Порождающий объект Table который создаёт таблицы в бд при наследовании
@@ -92,6 +241,7 @@ class Table(AsyncAttrs, DeclarativeBase):
     def __str__(self):
         return f"{self.__dict__}"
 ```
+
 ### Базовая абстрактная таблица t_users
 ```python
 class UserTableBase(Table):
@@ -106,6 +256,7 @@ class UserTableBase(Table):
     bool_is_premium = Column(Boolean, default=False)
     dt_dateupd = Column(DateTime, default=datetime.now)
 ```
+
 ### Базовая абстрактная таблица t_clients
 ```python
 class ClientTableBase(Table):
@@ -115,6 +266,7 @@ class ClientTableBase(Table):
     i_user_id = Column(BigInteger, index=True)
     dt_dateupd = Column(DateTime, default=datetime.now)
 ```
+
 ### Базовая абстрактная таблица t_bot_messages
 ```python
 class BotTableBase(Table):
@@ -126,6 +278,7 @@ class BotTableBase(Table):
     i_bug_report_chat = Column(BigInteger, nullable=True)
     bool_sending_active = Column(Boolean)
 ```
+
 ### Базовая абстрактная таблица t_bot_messages
 ```python
 class BotMessageTableBase(Table):
@@ -143,8 +296,7 @@ class BotMessageTableBase(Table):
 ```python
 # Project models.py
 from sqlalchemy import Column, BigInteger, DateTime
-from standart_library.model_bases import UserTableBase, ClientTableBase, BotTableBase, Table
-from standart_library.model_registry import models_registrator
+from bklib import UserTableBase, ClientTableBase, BotTableBase, Table, models_registrator
 
 
 @models_registrator.register
@@ -188,13 +340,14 @@ class PaymentTable(Table):
     dt_dateupd = Column(DateTime)
 ```
 
-### Исключение TableNotRegistredError
+## Возможные ошибки при работе с базой данных
+### TableNotRegistredError
 ```bash
 TableNotRegistredError: Модель '{name}' не зарегестрирована! Используйте @models_registrator.register
 ```
 Возникает если в процессе работы фреймворка запрашивается таблица, например `t_users` но она не была зарегестрирована
 
-Решение: использовать @models_registrator.register как в примере выше, перед этим создав модель с соответсвующим `__tablename__`
+**Как решить:**: использовать `@models_registrator.register` как в примере выше, перед этим создав модель с соответсвующим `__tablename__`
 
 ## Объект ConvertedModelData
 Принимает в себя объект от `await sqlalchemy.ext.asyncio.AsyncSession.scalar` и создает полную копию объекта без привязки к БД и позволяет использовать данные из БД после закрытия сессии или уничтожении движка
@@ -202,7 +355,7 @@ TableNotRegistredError: Модель '{name}' не зарегестрирова�
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from standart_library.models import ConvertedModelData
+from bklib import ConvertedModelData
 from models import ClientTable
 
 # Пример использования с единичным scalar
@@ -233,6 +386,20 @@ async def get_referals(v_in_i_sponsor_id: int, v_in_session: AsyncSession):
 ```
 
 ## Исполнение SQL скрипта 
+
+Для исполнения SQL скрипта используется асинхронная функция `execute_sql_from_file` принимающая в себя путь к SQL файлу
+
+### Пример SQL скрипта base.sql
+```SQL
+DELETE FROM t_bot_settings;
+--END
+INSERT INTO t_bot_settings(l_admin_ids, i_bug_report_chat) VALUES
+('{111111111111,2222222222222,3333333333333}'::bigint[], -4216719767); 
+--END
+```
+Обязательно использование `--END` как разделителя операций для корректной интерпретации скрипта
+
+Пример использования функции `execute_sql_from_file`:
 ```python
 # Project main.py
 import asyncio
@@ -241,8 +408,7 @@ import logging
 from admin import init_project_path
 from handlers import rt
 from models import *
-from standart_library import setup_base_project_settings, start_project
-from standart_library.configure import execute_sql_from_file
+from bklib import setup_base_project_settings, start_project, execute_sql_from_file
 
 
 async def start():
@@ -256,22 +422,12 @@ async def start():
     # Исполнение SQL скрипта перед началом полинга
     await execute_sql_from_file("base.sql")
 
-    await start_project(True, rt, unknown_message_rt) # Перечень всех Router используемых в проекте)
+    await start_project(True, rt) # Перечень всех Router используемых в проекте)
 
 
 if __name__ == "__main__":
     asyncio.run(start())
 ```
-
-### Пример SQL скрипта
-```SQL
-DELETE FROM t_bot_settings;
---END
-INSERT INTO t_bot_settings(l_admin_ids, i_bug_report_chat) VALUES
-('{111111111111,2222222222222,3333333333333}'::bigint[], -4216719767); 
---END
-```
-Обязательно использование `--END` как разделителя операций
 
 ## Логирование в проекте
 По умолчанию в фреймворке используется заранее созданная таблица `t_logs` и функции `write_log_info` `write_log_error`
@@ -287,7 +443,7 @@ async def write_log_info(v_in_msg: str="", v_in_dict_log_data: dict={}):
 ```
 #### Вариант 1 - Полная запись
 ```python
-from standart_library.custom_logger import write_log_info
+from bklib import write_log_info
 
 
 await write_log_info(
@@ -305,7 +461,7 @@ await write_log_info(
 ```
 #### Вариант 2 - Сокращенная запись. Эквивалентна по содержимому Варианту 1
 ```python
-from standart_library.custom_logger import write_log_info, log_i_user_id, user, standart_user_arguments
+from bklib import write_log_info, log_i_user_id, user, standart_user_arguments
 
 
 await write_log_info("Начат цикл по отправке вопросов!", {log_i_user_id: message.from_user.id, user: standart_user_arguments(message)})
@@ -328,8 +484,7 @@ async def write_log_error(v_in_error: Exception | str, v_in_dict_log_data: dict=
 ```python
 from aiogram.types import Message, CallbackQuery
 
-from standart_library import bot
-from standart_library.custom_logger import write_log_error
+from bklib import bot, write_log_error
 
 
 async def send_notification(v_in_source: Message | CallbackQuery, v_in_s_msg: str):
@@ -344,8 +499,7 @@ async def send_notification(v_in_source: Message | CallbackQuery, v_in_s_msg: st
 ```python
 from aiogram.types import Message, CallbackQuery
 
-from standart_library import bot
-from standart_library.custom_logger import write_log_error
+from bklib import bot, write_log_error
 
 
 async def send_notification(v_in_source: Message | CallbackQuery, v_in_s_msg: str):
@@ -355,7 +509,48 @@ async def send_notification(v_in_source: Message | CallbackQuery, v_in_s_msg: st
         await write_log_error(exc, {log_i_user_id: message.from_user.id, user: standart_user_arguments(v_in_source), "msg": v_in_s_msg})
 ```
 
-## Использование объекта bot
+### Просмотр записанных логов
+#### Структура таблицы t_logs
+
+```python
+class LogTable(Table):
+    __tablename__ = "t_logs"
+
+    id = Column(BigInteger, autoincrement=True, primary_key=True, index=True) # ИД записи
+    i_user_id = Column(BigInteger, index=True) # ИД пользователя
+    s_msg = Column(String) # Текстовое сообщение или текст Exception
+    s_module = Column(String) # Файл в котором был вызван write_log_info или возник Exception
+    s_function = Column(String) # Функция в котором был вызван write_log_info или возник Exception
+    json_data = Column(JSON) # Переданные дополнительные параметры, например `standart_user_arguments`
+    s_type = Column(String) # INFO или ERROR
+    dt_dateupd = Column(DateTime, default=datetime.now) # Дата создания записи
+```
+
+1. Чтобы посмотреть логи например в `psql` зайдите в вашу базу данных и выполните:
+    ```SQL
+    SELECT * FROM t_logs 
+    ORDER BY dt_dateupd DESC;
+    ```
+
+    Это выведет все логи записанные через `write_log_info` `write_log_error`
+
+2. Просмотр логов с уровнем `INFO`
+    ```SQL
+    SELECT * FROM t_logs 
+    WHERE s_type = 'INFO'
+    ORDER BY dt_dateupd DESC
+    ```
+
+3. Просмотр логов с уровнем `ERROR`
+    ```SQL
+    SELECT * FROM t_logs 
+    WHERE s_type = 'ERROR'
+    ORDER BY dt_dateupd DESC
+    ```
+
+
+## Использование кастомного экземпляра бота CustomBot
+
 По умолчанию при старте проекта в фреймворке создается объект CustomBot который является наследником от aiogram.bot но имеет ряд отличий
 ```python
 import aiogram
@@ -400,7 +595,7 @@ async def start(v_in_i_user_id: int, v_in_s_photo_id: str):
 
 #### CustomBot:
 ```python
-from standart_library import bot
+from bklib import bot
 from keyboards import get_profile_keyboard
 
 
@@ -450,7 +645,7 @@ async def handle_user_input_name(message: Message, state: FSMContext)
 ```python
 from aiogram.types import Message
 from aiogram.filters import CommandStart
-from standart_library import bot, dispatcher
+from bklib import bot, dispatcher
 
 
 @dispatcher.message(CommandStart())
@@ -471,7 +666,7 @@ async def handle_user_input_name(message: Message)
 
 ### Рассылка нескольким пользователям
 ```python
-from standart_library import bot
+from bklib import bot
 
 
 async def start(v_in_i_user_id: int):
@@ -505,7 +700,7 @@ import logging
 from admin import init_project_path
 from handlers import rt
 from models import *
-from standart_library import setup_base_project_settings, start_project
+from bklib import setup_base_project_settings, start_project
 
 
 async def start():
@@ -529,11 +724,8 @@ from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from standart_library import bot
-from standart_library.database_utils import save_to_t_users
-from standart_library.message_utils import send_message_to_admin
-from standart_library.templates.gpt_bot import gpt_bot_handle_user_message
-from standart_library.custom_logger import write_log_info, log_i_user_id, standart_user_arguments, user
+from bklib import bot, save_to_t_users, send_message_to_admin, gpt_bot_handle_user_message, write_log_info, log_i_user_id, standart_user_arguments, user
+
 
 rt = Router()
 
@@ -561,9 +753,7 @@ INSERT INTO t_questions(i_order_number, s_text) VALUES
 
 ```python
 # Project models.py
-from standart_library.templates.question_bot.model_bases import QuestionsTableBase, AnswersTableBase
-from standart_library.model_bases import BotTableBase
-from standart_library.model_registry import models_registrator
+from bklib.templates.question_bot.model_bases import QuestionsTableBase, AnswersTableBase, BotTableBase, models_registrator
 
 
 @models_registrator.register
@@ -601,8 +791,8 @@ import logging
 from admin import init_project_path
 from handlers import rt
 from models import *
-from standart_library import setup_base_project_settings, start_project
-from standart_library.configure import execute_sql_from_file
+from bklib import setup_base_project_settings, start_project, execute_sql_from_file
+
 
 async def start():
     init_project_path()
@@ -627,14 +817,12 @@ from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from standart_library import bot
-from standart_library.database_utils import save_to_t_users
-from standart_library.message_utils import send_message_to_admin
-from standart_library.templates.question_bot import start_asking_questions, question_rt
-from standart_library.custom_logger import write_log_info, log_i_user_id, standart_user_arguments, user
+from bklib import bot, save_to_t_users, send_message_to_admin, start_asking_questions, question_rt, write_log_info, log_i_user_id, standart_user_arguments, user
+
 
 rt = Router()
 rt.include_router(question_rt)
+
 
 @rt.message(CommandStart())
 async def command_start_message_handler(message: Message, state: FSMContext, session: AsyncSession):
@@ -676,8 +864,8 @@ import logging
 from admin import init_project_path
 from handlers import rt
 from models import *
-from standart_library import setup_base_project_settings, start_project
-from standart_library.configure import execute_sql_from_file
+from bklib import setup_base_project_settings, start_project, execute_sql_from_file
+
 
 async def start():
     init_project_path()
@@ -696,9 +884,7 @@ if __name__ == "__main__":
 ```python
 # Project models.py
 from sqlalchemy import Column, BigInteger, DateTime
-from standart_library.model_bases import UserTableBase, ClientTableBase, BotTableBase, Table
-from standart_library.model_registry import models_registrator
-from standart_library.templates.referal_bot import ReferalTableBase
+from bklib.model_bases import UserTableBase, ClientTableBase, BotTableBase, Table, models_registrator, ReferalTableBase
 
 
 @models_registrator.register
@@ -722,3 +908,5 @@ class ReferalTable(ReferalTableBase):
 
 ```
 
+## Доработки которые нужно будет внести
+1. Способ изменения параметров Midlleware. У антиспама секунды и др.
