@@ -22,6 +22,7 @@ user = "user"
 successful_save = lambda v_in_model: f"Запиcь в {v_in_model.__tablename__} успешна!"
 successful_update = lambda v_in_model: f"Запиcь в {v_in_model.__tablename__} успешно обновлена!"
 successful_delete = lambda v_in_model: f"Запиcь в {v_in_model.__tablename__} успешно удалена!"
+username_if_exists = lambda v_in_s_username: f"@{v_in_s_username}\n" if isinstance(v_in_s_username, str) else ""
 
 
 def standart_user_arguments(source: CallbackQuery | Message):

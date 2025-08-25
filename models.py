@@ -1,6 +1,6 @@
 import sqlparse
 import inspect
-from datetime import datetime
+from datetime import datetime, date
 from sqlalchemy import Column, String, JSON, DateTime, BigInteger, Boolean, SmallInteger, Date, Time, Integer
 from sqlalchemy.orm import DeclarativeMeta
 from sqlalchemy.dialects import postgresql
@@ -50,10 +50,15 @@ class ConvertedModelData(Generic[T]):
         """
         Собирает dict из полей через __dict__, конвертирует datetime в isoformat().
         """
-        dict_obj = {
-            k: v.isoformat() if isinstance(v, datetime) else v
-            for k, v in self.__dict__.items()
-        }
+        dict_obj = dict()
+        for k, v in self.__dict__.items():
+            if isinstance(v, datetime):
+                dict_obj[k] = v.isoformat()
+            elif isinstance(v, date):
+                dict_obj[k] = v.isoformat()
+            else:
+                dict_obj[k] = v
+    
         if "__table__" in dict_obj.keys():
             dict_obj.pop("__table__")
         return dict_obj

@@ -1,4 +1,4 @@
-class TEXTS:
+class REFERAL_TEXTS:
     CHOOSE_OUTPUT_TYPE = "CHOOSE_OUTPUT_TYPE"
     "Текст предложения выбрать куда вывести средства"
     

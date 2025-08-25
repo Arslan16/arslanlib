@@ -1,10 +1,11 @@
+import validators
 from aiogram import Router, F
-from aiogram.types import ContentType, CallbackQuery, Message
+from aiogram.types import ContentType, CallbackQuery, Message, ErrorEvent
 from aiogram.filters.command import Command
 from sqlalchemy import distinct, select
 from datetime import datetime
 from aiogram.fsm.context import FSMContext
-from sqlalchemy import text as sqltext
+from sqlalchemy import text as sqltext, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .utils import *
@@ -12,10 +13,24 @@ from .states import *
 from .keyboards import *
 from .custom_logger import *
 from .model_registry import models_registrator
+from .source import dict_russian_content_types
 
 
 admin_rt = Router()
 unknown_message_rt = Router()
+
+
+@admin_rt.error()
+async def exception_handler(event: ErrorEvent):
+    user_data = None
+    i_user_id = None
+    if hasattr(event.update, "callback_query") and isinstance(event.update.callback_query, CallbackQuery):
+        user_data = standart_user_arguments(event.update.callback_query)
+        i_user_id = event.update.callback_query.from_user.id
+    if hasattr(event.update, "message") and isinstance(event.update.message, Message):
+        user_data = standart_user_arguments(event.update.message)
+        i_user_id = event.update.message.from_user.id
+    await write_log_error(event.exception, {log_i_user_id: i_user_id, user: user_data})
 
 
 @admin_rt.callback_query(lambda c: c.data.startswith("change_month_"))
@@ -71,32 +86,12 @@ async def f_end_date(callback: CallbackQuery, state: FSMContext, session: AsyncS
             await export_from_table_and_send(callback.from_user.id, start_date, end_date, models_registrator.t_users, session)
         if dict_data["type_operation"] == "clients":
             await export_from_table_and_send(callback.from_user.id, start_date, end_date, models_registrator.t_clients, session)
-        if dict_data["type_operation"] == "send_all":
-            await state.set_state(AdminState.newsletter)
-            msg = await bot.send_message(callback.from_user.id, "Введите текст рассылки", reply_markup=get_cancel_newsletter())
+        if dict_data["type_operation"] == "dt_send_all":
+            await state.set_state(AdminState.choose_newsletter_type)
+            msg = await bot.send_message(callback.from_user.id, "Введите тип рассылки", reply_markup=get_choose_media_type_keyboard())
             await state.update_data(start_date=start_date.strftime('%d.%m.%Y'), end_date=end_date.strftime('%Y-%m-%d %H:%M:%S'), i_msg_id=msg.message_id)
             return
         await state.clear()
-
-
-@admin_rt.message(AdminState.newsletter, F.text)
-async def input_text_to_newsletter(message: Message, state: FSMContext, session: AsyncSession):
-    await state.set_state(None)
-    dict_data = await state.get_data()
-    await bot.delete_message(message.from_user.id, dict_data["i_msg_id"])
-    if len(message.text) > 0:
-        start_date =  datetime.strptime(dict_data.get("start_date"), "%d.%m.%Y")
-        end_date = datetime.strptime(dict_data["end_date"], '%Y-%m-%d %H:%M:%S')
-        l_users = await get_users_by_date_range_for_newsletter(start_date, end_date, session)
-        await send_newsletter(message.from_user.id, message.text, l_users, session)
-    else:
-        await bot.send_message(message.from_user.id, "Длина сообщений должна быть больше 0")
-
-
-@admin_rt.callback_query(AdminState.newsletter)
-async def cancel_newsletter_btn_handler(callback: CallbackQuery, state: FSMContext):
-    await state.clear()
-    await bot.delete_message(callback.from_user.id, callback.message.message_id)
 
 
 @admin_rt.message(Command("usr"), private_chat)
@@ -117,22 +112,43 @@ async def drop_to_excel(message: Message, state: FSMContext):
         await state.set_state(DateSelection.start_date)
 
 
-@admin_rt.message(Command("dt_send_all"), private_chat)
-async def drop_to_excel(message: Message, state: FSMContext):
-    if message.from_user.id in bot.settings.l_admin_ids:
-        if bot.settings.bool_sending_active is False:
-            date_obj = datetime.now()
-            msg = await bot.send_message(message.from_user.id,"Выберите дату начала:", reply_markup=generate_calendar_markup(date_obj.year, date_obj.month))
-            await state.update_data(msg_id=msg.message_id, type_operation="send_all")
-            await state.set_state(DateSelection.start_date)
-        else:
-            await bot.send_message(message.from_user.id, "Другая рассылка уже активна!")
+# Рассылка которая работала сразу по id пользователей 
+# @admin_rt.message(Command("send_all"), private_chat)
+# async def send_message_all(message: Message, state: FSMContext, session: AsyncSession):
+#     """Формат: /send_all start_id end_id *Текст. Отправляет текст пользователям начиная с пользователя start_id
+#      и заканчивая пользователем (end_id минус start_id)"""
+#     logger.info(f"Функция send_message_all Активирована!")
+#     if message.from_user.id in bot.settings.l_admin_ids:
+#         logger.info(f"if message.from_user.id in bot.settings.l_admin_ids: {message.from_user.id in bot.settings.l_admin_ids}") 
+#         logger.info(f"{bot.settings.bool_sending_active=}")
+#         if bot.settings.bool_sending_active is False:
+#             logger.info(f"if bot.settings.bool_sending_active is False {bot.settings.bool_sending_active=}")
+#             txt = message.text.replace('/send_all ', '')
+#             msg = txt.split(" ", maxsplit=2)
+#             start_id, end_id, msg = int(msg[0]), int(msg[1]), msg[2]
+#             limit = end_id - start_id + 1
+#             if len(msg) > 0:
+#                 logger.info("admin_commands.py:108 send_message_all Рассылка активирована!")
+#                 subq = (select(models_registrator.t_users.i_user_id, func.min(models_registrator.t_users.id).label('min_id')).group_by(models_registrator.t_users.i_user_id).subquery())
+#                 result = await session.execute(select(subq.c.i_user_id.label("i_user_id"), subq.c.min_id.label("id")).order_by(subq.c.min_id).offset(start_id-1).limit(limit))
+#                 await send_newsletter(message.from_user.id, {"s_text": msg}, result.all(), session)
+#             else: 
+#                 await bot.send_message(chat_id=message.from_user.id, 
+#                     text='Не правильный формат команды! Формат:\n/send_all start_id end_id *Текст сообщения ')
+#         else:
+#             logger.info("admin_commands.py:168 send_message_all Другая рассылка уже активирована!")
+#             # await bot.send_message(message.from_user.id, "Другая рассылка уже активна, подождите!")
+#     else:
+#         logger.info(f"У пользователя не достаточно прав!") 
+#         await bot.send_message(chat_id=message.from_user.id, text="Не достаточно прав!")
+
 
 
 @admin_rt.message(Command("send_all"), private_chat)
-async def send_message_all(message: Message, session: AsyncSession):
+async def send_message_all(message: Message, state: FSMContext):
     """Формат: /send_all start_id end_id *Текст. Отправляет текст пользователям начиная с пользователя start_id
      и заканчивая пользователем (end_id минус start_id)"""
+    await state.clear()
     logger.info(f"Функция send_message_all Активирована!")
     if message.from_user.id in bot.settings.l_admin_ids:
         logger.info(f"if message.from_user.id in bot.settings.l_admin_ids: {message.from_user.id in bot.settings.l_admin_ids}") 
@@ -141,15 +157,20 @@ async def send_message_all(message: Message, session: AsyncSession):
             logger.info(f"if bot.settings.bool_sending_active is False {bot.settings.bool_sending_active=}")
             txt = message.text.replace('/send_all ', '')
             msg = txt.split(" ", maxsplit=2)
-            start_id, end_id, msg = int(msg[0]), int(msg[1]), msg[2]
-            limit = end_id - start_id + 1
-            if len(msg) > 0:
-                logger.info("admin_commands.py:108 send_message_all Рассылка активирована!")
-                result = await session.execute(select(distinct(models_registrator.t_users.i_user_id).label("i_user_id"), models_registrator.t_users.id).order_by(models_registrator.t_users.id).offset(start_id-1).limit(limit))
-                await send_newsletter(message.from_user.id, msg, result.all(), session)
-            else: 
-                await bot.send_message(chat_id=message.from_user.id, 
-                    text='Не правильный формат команды! Формат:\n/send_all start_id end_id *Текст сообщения ')
+            if len(msg) == 2:
+                if msg[0].isdigit() and msg[1].isdigit():
+                    start_id, end_id = int(msg[0]), int(msg[1])
+                    limit = end_id - start_id + 1
+                    if limit <= 300:
+                        await state.set_state(AdminState.choose_newsletter_type)
+                        msg = await bot.send_message(message.from_user.id, "Введите тип рассылки", reply_markup=get_choose_media_type_keyboard())
+                        await state.update_data(i_msg_id=msg.message_id, start_id=start_id, limit=limit, type_operation="send_all")
+                    else:
+                        await bot.send_message(message.from_user.id, "Рассылку возможно сделать максимум на 300 человек")
+                else:
+                    await bot.send_message(message.from_user.id, "Формат команды:\n/send_all 1 50\nВведите целочисленные границы диапазона!")
+            else:
+                await bot.send_message(message.from_user.id, "Формат команды:\n/send_all 1 50")
         else:
             logger.info("admin_commands.py:168 send_message_all Другая рассылка уже активирована!")
             # await bot.send_message(message.from_user.id, "Другая рассылка уже активна, подождите!")
@@ -219,6 +240,136 @@ async def unblock_user_handler(message: Message, session: AsyncSession):
             await bot.send_message(message.from_user.id, "Формат команды\n\nПо ИД:\n/unblock 123456\n\nПо юзернейм:\n/block @юзернейм")
 
 
+@admin_rt.message(Command("dt_send_all"), private_chat)
+async def drop_to_excel(message: Message, state: FSMContext):
+    await state.clear()
+    if message.from_user.id in bot.settings.l_admin_ids:
+        if bot.settings.bool_sending_active is False:
+            date_obj = datetime.now()
+            msg = await bot.send_message(message.from_user.id,"Выберите дату начала:", reply_markup=generate_calendar_markup(date_obj.year, date_obj.month))
+            await state.update_data(msg_id=msg.message_id, type_operation="dt_send_all")
+            await state.set_state(DateSelection.start_date)
+        else:
+            await bot.send_message(message.from_user.id, "Другая рассылка уже активна!")
+
+
+@admin_rt.callback_query(AdminState.choose_newsletter_type, F.data.startswith("dt_send_"))
+async def choose_newsletter_type_btn_handler(callback: CallbackQuery, state: FSMContext):
+    s_type, s_state = callback.data.replace("dt_send_", "").split("|", 1)
+    await bot.delete_message(callback.from_user.id, callback.message.message_id)
+    if s_type != ContentType.TEXT:
+        await bot.send_message(callback.from_user.id, f"Вы выбрали: {dict_russian_content_types[s_type]}\nОтправьте {dict_russian_content_types[s_type]}", reply_markup=get_cancel_newsletter())
+        await state.set_state(s_state)
+    else:
+        await state.update_data(i_link_counter=1, dict_newsletter_links=dict())
+        await state.set_state(AdminState.newsletter_links)
+        await bot.send_message(callback.from_user.id, "Отправьте ссылку, которую хотите вставить в 1 кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.photo_newsletter_type, F.content_type == ContentType.PHOTO)
+async def send_photo_handler(message: Message, state: FSMContext):
+    photo_file_id = message.photo[-1].file_id
+    await state.update_data(s_file_id=photo_file_id, s_content_type=ContentType.PHOTO, i_link_counter=1, dict_newsletter_links=dict())
+    await state.set_state(AdminState.newsletter_links)
+    await bot.send_message(message.from_user.id, "Отправьте ссылку, которую хотите вставить в 1 кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.video_newsletter_type, F.content_type == ContentType.VIDEO)
+async def send_video_handler(message: Message, state: FSMContext):
+    video_file_id = message.video.file_id
+    await state.update_data(s_file_id=video_file_id, s_content_type=ContentType.VIDEO, i_link_counter=1, dict_newsletter_links=dict())
+    await state.set_state(AdminState.newsletter_links)
+    await bot.send_message(message.from_user.id, "Отправьте ссылку, которую хотите вставить в 1 кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.video_note_newsletter_type, F.content_type == ContentType.VIDEO_NOTE)
+async def send_video_note_handler(message: Message, state: FSMContext):
+    video_note_file_id = message.video_note.file_id
+    await state.update_data(s_file_id=video_note_file_id, s_content_type=ContentType.VIDEO_NOTE, i_link_counter=1, dict_newsletter_links=dict())
+    await state.set_state(AdminState.newsletter_links)
+    await bot.send_message(message.from_user.id, "Отправьте ссылку, которую хотите вставить в 1 кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.document_newsletter_type, F.content_type == ContentType.DOCUMENT)
+async def send_document_handler(message: Message, state: FSMContext):
+    document_file_id = message.document.file_id
+    await state.update_data(s_file_id=document_file_id, s_content_type=ContentType.DOCUMENT, i_link_counter=1, dict_newsletter_links=dict())
+    await state.set_state(AdminState.newsletter_links)
+    await bot.send_message(message.from_user.id, "Отправьте ссылку, которую хотите вставить в 1 кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.audio_newsletter_type, F.content_type == ContentType.AUDIO)
+async def send_photo_handler(message: Message, state: FSMContext):
+    audio_file_id = message.audio.file_id
+    await state.update_data(s_file_id=audio_file_id, s_content_type=ContentType.AUDIO, i_link_counter=1, dict_newsletter_links=dict())
+    await state.set_state(AdminState.newsletter_links)
+    await bot.send_message(message.from_user.id, "Отправьте ссылку, которую хотите вставить в 1 кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.voice_newsletter_type, F.content_type == ContentType.VOICE)
+async def send_photo_handler(message: Message, state: FSMContext):
+    voice_file_id = message.voice.file_id
+    await state.update_data(s_file_id=voice_file_id, s_content_type=ContentType.VOICE, i_link_counter=1, dict_newsletter_links=dict())
+    await state.set_state(AdminState.newsletter_links)
+    await bot.send_message(message.from_user.id, "Отправьте ссылку, которую хотите вставить в 1 кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.newsletter_links, F.text)
+async def newsletter_links_message_handler(message: Message, state: FSMContext):
+    await bot.delete_previous_messages(message.from_user.id)
+    dict_data = await state.get_data()
+    if is_url_correct(message.text):
+        dict_data = await state.update_data(s_current_link=message.text)
+        await state.set_state(AdminState.newsletter_link_title)
+        await bot.send_message(message.from_user.id, f"Отправьте надпись на кнопке, которое хотите вставить в {dict_data['i_link_counter']} кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+    else:
+        await bot.send_message(message.from_user.id, "URL не корректен! Отправьте еще раз. URL должен начинаться с https://", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.message(AdminState.newsletter_link_title, F.text)
+async def newsletter_link_title_message_handler(message: Message, state: FSMContext):
+    await bot.append_message_id_to_delete_list(message.from_user.id, message.message_id)
+    await bot.delete_previous_messages(message.from_user.id)
+    dict_data = await state.get_data()
+    dict_data["dict_newsletter_links"][dict_data["s_current_link"]] = message.text
+    dict_data = await state.update_data(dict_newsletter_links=dict_data["dict_newsletter_links"], i_link_counter=dict_data["i_link_counter"]+1)
+    await state.set_state(AdminState.newsletter_links)
+    await bot.send_message(message.from_user.id, f"Отправьте ссылку, которую хотите вставить в {dict_data['i_link_counter']} кнопку", reply_markup=get_pass_newsletter_links_input_keyboard())
+
+
+@admin_rt.callback_query(AdminState.newsletter_link_title, F.data == "pass_newsletter_links_input")
+@admin_rt.callback_query(AdminState.newsletter_links, F.data == "pass_newsletter_links_input")
+async def pass_newsletter_links_input_btn_handler(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(AdminState.newsletter_text)
+    await bot.delete_message(callback.from_user.id, callback.message.message_id)
+    await bot.send_message(callback.from_user.id, "Отправьте текст к сообщению")
+
+
+@admin_rt.message(AdminState.newsletter_text, F.text)
+async def input_text_to_newsletter(message: Message, state: FSMContext, session: AsyncSession):
+    await state.set_state(None)
+    await bot.delete_previous_messages(message.from_user.id)
+    dict_data = await state.update_data(s_text=message.text)
+    if len(message.text) > 0 and dict_data["type_operation"] == "dt_send_all":
+        start_date =  datetime.strptime(dict_data.get("start_date"), "%d.%m.%Y")
+        end_date = datetime.strptime(dict_data["end_date"], '%Y-%m-%d %H:%M:%S')
+        l_users = await get_users_by_date_range_for_newsletter(start_date, end_date, session)
+        asyncio.create_task(send_newsletter(message.from_user.id, dict_data, l_users, session))
+    elif dict_data["type_operation"] == "send_all":
+        logger.info("admin_commands.py:108 send_message_all Рассылка активирована!")
+        subq = (select(models_registrator.t_users.i_user_id, func.min(models_registrator.t_users.id).label('min_id')).group_by(models_registrator.t_users.i_user_id).subquery())
+        result = await session.execute(select(subq.c.i_user_id.label("i_user_id"), subq.c.min_id.label("id")).order_by(subq.c.min_id).offset(dict_data["start_id"]-1).limit(dict_data["limit"]))
+        asyncio.create_task(send_newsletter(message.from_user.id, dict_data, result.all(), session))
+    else:
+        await bot.send_message(message.from_user.id, "Длина сообщений должна быть больше 0")
+
+
+@admin_rt.callback_query(F.data == "cancel_newsletter")
+async def cancel_newsletter_btn_handler(callback: CallbackQuery, state: FSMContext):
+    await state.clear()
+    await bot.delete_message(callback.from_user.id, callback.message.message_id)
+
+
 @admin_rt.message(F.content_type == ContentType.PHOTO, private_chat)
 async def get_photo_file_id(message: Message):
     if message.from_user.id in bot.settings.l_admin_ids:
@@ -278,7 +429,7 @@ async def unknown_private_message_handler(message: Message, state: FSMContext):
     elif message.forward_from_chat:
         logger.info(f"Сообщение переслано от пользователя {message.from_user.id} Чат {message.forward_from_chat.first_name} id={message.forward_from_chat.id}")
         if message.from_user.id in bot.settings.l_admin_ids:
-            await bot.send_message(message.from_user.id, f"{message.forward_from_chat.id}")
+            await bot.send_message(message.from_user.id, f"{message.forward_from_chat.id}", save_message=False)
     else:
         bool_is_admin = await state.get_value("is_in_admin_mode")
         for chat in bot.settings.l_admin_ids: 
@@ -287,6 +438,6 @@ async def unknown_private_message_handler(message: Message, state: FSMContext):
             else:
                 try:
                     await bot.send_message(chat_id=chat, 
-                            text=f"id:{message.from_user.id}\n@{message.from_user.username}\nСообщение:\n{message.text}")
+                            text=f"id:{message.from_user.id}\n@{message.from_user.username}\nСообщение:\n{message.text}", save_message=False)
                 except Exception as e:
                     logger.error(e)

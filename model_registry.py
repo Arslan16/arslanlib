@@ -20,7 +20,6 @@ class ModelRegistry:
         if name in self._storage.keys():
             raise ValueError(f"Модель '{name}' уже зарегистрирована")
         self._storage[name] = cls
-        logger.debug(f"{self._storage}")
         return cls
 
     def __getattr__(self, name: str):
@@ -29,6 +28,11 @@ class ModelRegistry:
         model = self._storage.get(name)
         logger.debug(f"{name=} {model=}")
         return model
+    
+    def is_table_exists(self, name: str):
+        if name in self._storage.keys():
+            return True
+        return False
 
 # 📦 Глобальное хранилище моделей
 models_registrator = ModelRegistry()

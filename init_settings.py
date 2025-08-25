@@ -11,10 +11,6 @@ from .custom_bot import CustomBot
 from .exceptions import *
 
 
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_NAME = str(CURRENT_DIR).split("/")[-1]
-
-
 class ProjectSettings:
     __instance = None
     __dotenv_loaded: bool = False
@@ -46,13 +42,13 @@ class ProjectSettings:
 
     def load_project_settings(self):
         self.BOT_TOKEN = self.load_var("BOT_TOKEN")
-        self.DATABASE_MANAGMENT_SYSTEM = self.load_var("DATABASE_MANAGMENT_SYSTEM")
-        self.DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER = self.load_var("DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER")
+        self.DATABASE_MANAGMENT_SYSTEM = self.load_var("DATABASE_MANAGEMENT_SYSTEM")
+        self.DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER = self.load_var("DATABASE_MANAGEMENT_SYSTEM_ASYNC_DRIVER")
         self.DATABASE_NAME = self.load_var("DATABASE_NAME")
         self.DATABASE_USER = self.load_var("DATABASE_USER")
         self.DATABASE_PASSWORD = self.load_var("DATABASE_PASSWORD")
         self.HOST = self.load_var("HOST")
-        self.PORT = self.load_var("PORT")
+        self.PORT = int(self.load_var("PORT"))
         self.SEND_REPORT = True
 
     def load_var(self, v_in_s_key: str):

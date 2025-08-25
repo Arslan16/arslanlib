@@ -142,7 +142,7 @@ async def save_to_t_referal(v_in_i_referal_id: int, v_in_i_sponsor_id: int, v_in
     
 async def save_to_t_referal_if_it_is_referal(v_in_i_referal_id: int, v_in_i_sponsor_id: int, v_in_session: AsyncSession):
     try:
-        if isinstance(v_in_i_sponsor_id, int):
+        if isinstance(v_in_i_sponsor_id, int) and isinstance(v_in_i_referal_id, int):
             if await is_client_exists(v_in_i_sponsor_id, v_in_session):
                 if not await is_referal_exists(v_in_i_referal_id, v_in_session):
                     await save_to_t_referal(v_in_i_referal_id, int(v_in_i_sponsor_id), v_in_session)
@@ -162,10 +162,10 @@ async def get_sponsor_id(v_in_i_referal_id: int, v_in_session: AsyncSession) -> 
 
 async def get_client(v_in_i_user_id: int, v_in_session: AsyncSession):
     try:
-        stmt = select(models_registrator.t_clients).where(models_registrator.t_clients.i_user_id == v_in_i_user_id).where(models_registrator.t_clients.i_bot_id == bot.settings.id)
+        stmt = select(models_registrator.t_clients).where(models_registrator.t_clients.i_user_id == v_in_i_user_id)
         debug_compile_sql_queries(stmt)
         result = await v_in_session.scalar(stmt)
-        return result
+        return ConvertedModelData(result)
     except Exception as exc:
         await write_log_error(exc, {log_i_user_id: v_in_i_user_id})
 

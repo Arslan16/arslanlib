@@ -1,16 +1,18 @@
 import asyncio
 from aiogram.exceptions import TelegramRetryAfter
-from aiogram.types import CallbackQuery, Message, FSInputFile
+from aiogram.types import CallbackQuery, Message, FSInputFile, ContentType
 from sqlalchemy import update
 
 from .init_settings import bot
 from .custom_logger import *
 from .database_utils import *
+from .source import dict_bot_methods
+from .keyboards import get_keyboard_with_urls_to_newsletter
 
 
 async def send_message_to_admin(v_in_msg: str, v_in_source: Message | CallbackQuery) -> None:
     try:
-        s_txt = f"id:{v_in_source.from_user.id}\n@{v_in_source.from_user.username}\nИмя: {v_in_source.from_user.first_name}\n\n{v_in_msg}"
+        s_txt = f"id:{v_in_source.from_user.id}\n{username_if_exists(v_in_source.from_user.username)}Имя: {v_in_source.from_user.first_name}\n\n{v_in_msg}"
         for chat in bot.settings.l_admin_ids:
             try:
                 await bot.send_message(chat, s_txt, save_message=False)
@@ -31,18 +33,18 @@ async def is_user_in_channel(v_in_source: Message | CallbackQuery, v_in_i_channe
         chat_member = await bot.get_chat_member(v_in_i_channel, v_in_source.from_user.id)
         logger.debug(f"is_user_in_channels user={standart_user_arguments(v_in_source)} {v_in_i_channel} {chat_member.status=}")
         if chat_member.status in ["kicked", "left"]:
-            return True
+            return False
         return True
     except Exception as exc:
         await write_log_error(exc, {log_i_user_id: v_in_source.from_user.id, "user": standart_user_arguments(v_in_source)})
         return None
 
 
-async def send_newsletter(v_in_i_sender_id: int, v_in_s_msg:str, v_in_l_chats: list[tuple[int, int]], v_in_session: AsyncSession):
+async def send_newsletter(v_in_i_sender_id: int, v_in_dict_data: dict[str, Any], v_in_l_chats: list[tuple[int, int]], v_in_session: AsyncSession):
     try:
         for chat in bot.settings.l_admin_ids:
             try:
-                if chat != v_in_i_sender_id: await bot.send_message(chat, text=f"Рассылка:\n{v_in_s_msg}")
+                if chat != v_in_i_sender_id: await bot.send_message(chat, text=f"Рассылка:\n{v_in_dict_data.get('s_text')}", save_message=False)
             except Exception as e:
                 logger.error(e)
         report = ["Отчет о рассылке\nuser_id user_name status\n\n"]
@@ -52,16 +54,29 @@ async def send_newsletter(v_in_i_sender_id: int, v_in_s_msg:str, v_in_l_chats: l
         await v_in_session.commit()
         #bot.settings.bool_sending_active = ConvertedModelData(await session.scalar(select(BotTable).where(BotTable.s_bot_token == bot.token)))
         bot.settings = ConvertedModelData(await v_in_session.scalar(select(models_registrator.t_bots).where(models_registrator.t_bots.s_bot_token == bot.token)))
+        bot.settings.l_admin_ids = list(map(int, list(bot.settings.l_admin_ids.split(","))))
+        bot.settings.l_money_admin_ids = list(map(int, list(bot.settings.l_money_admin_ids.split(",")))) if hasattr(bot.settings, "l_money_admin_ids") else None
         for chat in bot.settings.l_admin_ids: 
             try:
-                await bot.send_message(chat_id=chat, text=f'всего пользователей: {len(v_in_l_chats)}')
+                await bot.send_message(chat_id=chat, text=f'всего пользователей: {len(v_in_l_chats)}', save_message=False)
             except Exception as e:
                 logger.error(e)
+        
+        ikb_markup = get_keyboard_with_urls_to_newsletter(v_in_dict_data["dict_newsletter_links"]) if "dict_newsletter_links" in v_in_dict_data.keys() else None
         for chat in v_in_l_chats:
             status = ""
             try:
                 status += f"id:{chat[0]} "
-                await bot.send_message(chat[0], text=v_in_s_msg)
+                if "s_content_type" in v_in_dict_data.keys() and "s_file_id" in v_in_dict_data.keys() and v_in_dict_data["s_content_type"] in dict_bot_methods.keys():
+                    await dict_bot_methods[v_in_dict_data["s_content_type"]](chat[0], v_in_dict_data["s_file_id"], caption=v_in_dict_data.get('s_text'), reply_markup=ikb_markup)
+                elif v_in_dict_data.get("s_content_type") == ContentType.VIDEO_NOTE:
+                    if len(v_in_dict_data.get('s_text', '')) > 0 and "s_file_id" in v_in_dict_data.keys():
+                        await bot.send_video_note(chat[0], v_in_dict_data["s_file_id"])
+                        await bot.send_message(chat[0], v_in_dict_data.get('s_text'), reply_markup=ikb_markup)
+                    else:
+                        await bot.send_video_note(chat[0], v_in_dict_data["s_file_id"], reply_markup=ikb_markup)
+                else:
+                    await bot.send_message(chat[0], v_in_dict_data.get('s_text'), reply_markup=ikb_markup)
                 status += "ОК\n"
                 report.append(status)
                 logger.info(f"send_newsletter id:{chat[0]} OK")
@@ -70,11 +85,20 @@ async def send_newsletter(v_in_i_sender_id: int, v_in_s_msg:str, v_in_l_chats: l
                 logger.error(f"{e} \nрассылка отложена на 5 минут")
                 for chat_id in bot.settings.l_admin_ids: 
                     try:
-                        await bot.send_message(chat_id, str(e))
+                        await bot.send_message(chat_id, str(e), save_message=False)
                     except Exception as e:
-                        logger.error(f"admin_commands.py Отправка админам {e}")
+                        logger.error(f"admin_commands.py send_message_all Отправка админам {chat} ERROR {e}")
                 await asyncio.sleep(300)
-                await bot.send_message(chat[0], text=v_in_s_msg)
+                if "s_content_type" in v_in_dict_data.keys() and "s_file_id" in v_in_dict_data.keys() and v_in_dict_data["s_content_type"] in dict_bot_methods.keys():
+                    await dict_bot_methods[v_in_dict_data["s_content_type"]](chat[0], v_in_dict_data["s_file_id"], caption=v_in_dict_data.get('s_text'), reply_markup=ikb_markup)
+                elif v_in_dict_data.get("s_content_type") == ContentType.VIDEO_NOTE:
+                    if len(v_in_dict_data.get('s_text', '')) > 0 and "s_file_id" in v_in_dict_data.keys():
+                        await bot.send_video_note(chat[0], v_in_dict_data["s_file_id"])
+                        await bot.send_message(chat[0], v_in_dict_data.get('s_text'), reply_markup=ikb_markup)
+                    else:
+                        await bot.send_video_note(chat[0], v_in_dict_data["s_file_id"], reply_markup=ikb_markup)
+                else:
+                    await bot.send_message(chat[0], v_in_dict_data.get('s_text'), reply_markup=ikb_markup)
                 logger.info(f"id:{chat[0]} OK")
                 status += "ОК\n"
                 report.append(status)
@@ -85,16 +109,18 @@ async def send_newsletter(v_in_i_sender_id: int, v_in_s_msg:str, v_in_l_chats: l
                 logger.error(f'send_newsletter id:{chat[0]} BAD {e}')
 
         report = " ".join(report)
-        logger.info(report)
+        logger.info("\n" + report)
         for chat in bot.settings.l_admin_ids:
             try:
-                await bot.send_message(chat_id=chat, text=report)
+                await bot.send_message(chat_id=chat, text=report, save_message=False)
             except Exception as e:
-                logger.error(f"admin_commands.py send_message_all ERROR {e}")
+                logger.error(f"admin_commands.py send_message_all Отправка админам {chat} ERROR {e}")
         stmt = update(models_registrator.t_bots).values(bool_sending_active=False)
         debug_compile_sql_queries(stmt)
         await v_in_session.execute(stmt)
         bot.settings = ConvertedModelData(await v_in_session.scalar(select(models_registrator.t_bots).where(models_registrator.t_bots.s_bot_token == bot.token)))
+        bot.settings.l_admin_ids = list(map(int, list(bot.settings.l_admin_ids.split(","))))
+        bot.settings.l_money_admin_ids = list(map(int, list(bot.settings.l_money_admin_ids.split(",")))) if hasattr(bot.settings, "l_money_admin_ids") else None
         await v_in_session.commit()
     except Exception as exc:
         await write_log_error(exc)

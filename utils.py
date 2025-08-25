@@ -72,3 +72,8 @@ def is_number_correct(v_in_s_phone: str) -> bool:
     v_in_s_phone = v_in_s_phone.replace("-", "").replace(" ", "").replace("+", "")
     pattern = r"^(?:7[3-9]\d{9}|8[3-9]\d{9})$"
     return bool(re.match(pattern, v_in_s_phone))
+
+
+def is_url_correct(url: str) -> bool:
+    pattern = re.compile(r'^(?:https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?::\d+)?(?:/.*)?|tg://[a-zA-Z0-9_/=?&-]+)$')
+    return bool(re.match(pattern, url))
