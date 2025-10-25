@@ -26,7 +26,7 @@ LOG_TIME_FORMAT = "%H:%M:%S %d.%m.%Y"
 STANDART_DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 LOGGER_ASYNC_SESSIONMAKER = async_sessionmaker(ENGINE)
 
-log_i_user_id = LogTable.i_user_id.name
+log_i_user_id = "i_user_id"
 user = "user"
 
 
