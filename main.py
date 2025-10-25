@@ -69,14 +69,14 @@ async def start_project(
             settings = ConvertedModelData(settings)
 
         if isinstance(settings.l_admin_ids, str):
-            settings = list(map(int, list(settings.l_admin_ids.split(","))))
+            settings.l_admin_ids = list(map(int, list(settings.l_admin_ids.split(","))))
         else:
-            settings = []
+            settings.l_admin_ids = []
 
         if isinstance(settings.l_money_admin_ids, str):
-            settings = list(map(int, list(settings.l_money_admin_ids.split(","))))
+            settings.l_money_admin_ids = list(map(int, list(settings.l_money_admin_ids.split(","))))
         else:
-            settings = []
+            settings.l_money_admin_ids = []
     else:
         settings = ConvertedModelData(
             s_bot_token=project_settings.BOT_TOKEN,
