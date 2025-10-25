@@ -1,5 +1,5 @@
-import os
 import json
+
 from aiogram import Dispatcher
 from aiogram.fsm.storage.redis import RedisStorage
 from sqlalchemy import URL
@@ -8,7 +8,7 @@ from dotenv import load_dotenv, get_key as gk
 from redis.asyncio.client import Redis
 
 from .custom_bot import CustomBot
-from .exceptions import *
+from .exceptions import DotenvFileNotFoundError, DotenvVariableRequiredError
 
 
 class ProjectSettings:
@@ -16,7 +16,7 @@ class ProjectSettings:
     __dotenv_loaded: bool = False
     LOGGING_LEVEL: int
     BOT_TOKEN: str
-    DATABASE_MANAGMENT_SYSTEM: str 
+    DATABASE_MANAGMENT_SYSTEM: str
     DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER: str
     DATABASE_NAME: str
     DATABASE_USER: str
@@ -29,7 +29,7 @@ class ProjectSettings:
         if cls.__instance is None:
             cls.__instance = super().__new__(cls, *args, **kwargs)
         return cls.__instance
-    
+
     def __init__(self, v_in_s_dotenv_path: str = ".env"):
         if self.__dotenv_loaded is False:
             bool_loaded = load_dotenv(v_in_s_dotenv_path)
@@ -57,10 +57,17 @@ class ProjectSettings:
             raise DotenvVariableRequiredError(f"Необходима переменная в .env - {v_in_s_key}")
         return value
 
+    def set_logging_level(self, v_in_level: int):
+        self.LOGGING_LEVEL = v_in_level
+
+    def set_send_report(self, v_in_send_report: bool):
+        self.SEND_REPORT = v_in_send_report
+
+
 project_settings = ProjectSettings()
 
 bot = CustomBot(project_settings.BOT_TOKEN)
-shared_redis = Redis(host="localhost")
+shared_redis = Redis(host="127.0.0.1")
 dispatcher = Dispatcher(storage=RedisStorage(redis=shared_redis))
 ENGINE = create_async_engine(
     url = URL.create(
@@ -73,4 +80,4 @@ ENGINE = create_async_engine(
     pool_pre_ping=True,
     json_serializer=lambda obj: json.dumps(obj, ensure_ascii=False)
 )
-bot_async_sessionmaker = async_sessionmaker(ENGINE, expire_on_commit=False) 
+bot_async_sessionmaker = async_sessionmaker(ENGINE, expire_on_commit=False)

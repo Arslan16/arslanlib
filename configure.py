@@ -4,6 +4,7 @@ from loguru import logger
 
 from .init_settings import bot_async_sessionmaker
 
+
 async def execute_sql_from_file(v_in_s_file_path: str):
     """
     Читает SQL-запросы из файла и выполняет их поочередно через AsyncSession.
@@ -13,7 +14,7 @@ async def execute_sql_from_file(v_in_s_file_path: str):
     """
     try:
         # Открываем и читаем SQL-запросы из файла асинхронно с использованием aiofiles
-        async with aiofiles.open(v_in_s_file_path, mode='r', encoding='utf-8') as file:
+        async with aiofiles.open(v_in_s_file_path, encoding='utf-8') as file:
             sql = await file.read()
 
         if not sql.strip():

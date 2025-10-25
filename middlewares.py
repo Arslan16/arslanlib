@@ -1,13 +1,16 @@
 from datetime import datetime, timedelta
-from typing import Callable, Dict, Any, Awaitable
+from typing import Any
+from collections.abc import Callable, Awaitable
+
 from aiogram import BaseMiddleware
-from aiogram.types import TelegramObject, Message, CallbackQuery
+from aiogram.types import TelegramObject, Message, CallbackQuery, Update
 
-from .utils import is_disallowed_user_exists
+from .database_utils import is_disallowed_user_exists
 from .init_settings import bot
+from .custom_logger import debug_update
 
 
-class UserInBlackListError(Exception): 
+class UserInBlackListError(Exception):
     pass
 
 
@@ -19,9 +22,9 @@ class DbSessionMiddleware(BaseMiddleware):
 
     async def __call__(
         self,
-        handler: Callable[[TelegramObject, Dict[str, Any]], Awaitable[Any]],
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
         event: TelegramObject,
-        data: Dict[str, Any],
+        data: dict[str, Any],
     ) -> Any:
         async with self.asyncsession_maker() as session:
             data["session"] = session
@@ -34,11 +37,11 @@ antispam_database = {}
 class AntispamMiddleware(BaseMiddleware):
     def __init__(self, v_in_cooldown: int):
         self.cooldown = timedelta(seconds=v_in_cooldown)
-        
-    async def __call__(self, handler: Callable[[TelegramObject, Dict[str, Any]], Awaitable[Any]],
-                             event: Message | CallbackQuery, data: Dict[str, Any]) -> Any:
+
+    async def __call__(self, handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+                             event: Message | CallbackQuery, data: dict[str, Any]) -> Any:
         user_id = event.from_user.id
-        if user_id in bot.settings.l_admin_ids:
+        if user_id in bot.settings.l_admin_ids or (hasattr(event, "chat") and event.chat.type != "private"):
             return await handler(event, data)
         else:
             current_time = datetime.now()
@@ -53,43 +56,53 @@ class AntispamMiddleware(BaseMiddleware):
                 else:
                     user['in_black_list'] = 0
 
-            if delta < self.cooldown:
+            user['counter'] += 1
+            i_first_warning_counter: int = 3
+            i_last_warning_counter: int = 7
+            if delta < self.cooldown and user.get("counter", 0) > i_first_warning_counter:
                 user['last_message_time'] = current_time
-                user['counter'] += 1
-                if user.get('counter') == 3:
-                    await bot.send_message(chat_id=event.from_user.id, 
+                if user.get('counter', 0) == i_first_warning_counter:
+                    await bot.send_message(chat_id=event.from_user.id,
                         text=f'Отправляйте сообщения не чаще чем раз в {self.cooldown} секунд/у')
-                if user.get('counter') == 7:
+                if user.get('counter', 0) == i_last_warning_counter:
                     user['in_black_list'] = 1
-                    await bot.send_message(chat_id=event.from_user.id, 
+                    await bot.send_message(chat_id=event.from_user.id,
                         text='Вы добавлены в черный список, бот будет доступен через сутки')
                 else:
                     # Новое уведомление о слишком быстром нажатии на кнопки
                     # Уведомление добавлено для информирования пользователя о нарушении антиспам-ограничения
-                    await bot.send_message(chat_id=event.from_user.id, 
+                    await bot.send_message(chat_id=event.from_user.id,
                         text=f'Вы слишком быстро нажимаете на кнопки, подождите {self.cooldown - delta} секунд')
-                print(f"middlewares.py:104 IgnoreUpdate()")
+                print("middlewares.py:104 IgnoreUpdate()")
                 return
 
             user['counter'], user['last_message_time'] = 0, current_time
             return await handler(event, data)
 
 
-class CheckAllowedUserMiddleware(BaseMiddleware):       
-    async def __call__(self, handler: Callable[[TelegramObject, Dict[str, Any]], Awaitable[Any]],
-                             event: Message | CallbackQuery, data: Dict[str, Any]):
+class CheckAllowedUserMiddleware(BaseMiddleware):
+    async def __call__(self, handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+                             event: Message | CallbackQuery, data: dict[str, Any]):
         session = data["session"]
         if await is_disallowed_user_exists(event.from_user.id, event.from_user.username, session):
             return
-            #await bot.send_message(event.from_user.id, "Вы заблокированны, обратитесь в техническую поддержку\n@superradik_pro")
+            #await bot.send_message(
+            # event.from_user.id,
+            # "Вы заблокированны, обратитесь в техническую поддержку\n@superradik_pro")
         else:
             return await handler(event, data)
-    
+
+
+class DebugUpdateMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event: Update, data: dict):
+        await debug_update(event)
+        return await handler(event, data)
 
 
 __all__: list[str] = [
     "AntispamMiddleware",
     "DbSessionMiddleware",
     "UserInBlackListError",
-    "CheckAllowedUserMiddleware"
+    "CheckAllowedUserMiddleware",
+    "DebugUpdateMiddleware"
 ]

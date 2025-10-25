@@ -21,7 +21,12 @@ sqlparse==0.5.3
 ```python
 # Project admin.py
 import sys
+import os
 from pathlib import Path
+
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_NAME = str(CURRENT_DIR).split("/")[-1]
 
 
 def init_project_path():
@@ -33,28 +38,60 @@ def init_project_path():
 
 ```python
 # Project main.py
+import uvicorn
 import asyncio
 import logging
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from aiogram.types import Update as AiogramUpdate
 
-from admin import init_project_path
+from admin import init_project_path, PROJECT_NAME
 from handlers import rt
 from models import *
-from bklib import setup_base_project_settings, start_project
+from bklib import setup_base_project_settings, start_project, \
+                  project_settings, dispatcher, bot, write_log_error
 
 
-async def start():
+async def setup(v_in_bool_poling:bool=False):
     init_project_path()
     await setup_base_project_settings(
-        v_in_l_admin_ids=[6611891635], # Список ИД администраторов бота
-        v_in_i_bug_report_chat = -4216719767, # Куда отправится сообщение об ошибке в случае ее возникновения
-        v_in_logging_level = logging.INFO, # При INFO показана стандартная информация. DEBUG - чтобы увидеть SQL запросы и прочее
-        v_in_bool_send_report_to_bug_report_chat = True # Будет ли отправлено сообщение об ошибке по умолчанию или нет
+        v_in_logging_level = logging.DEBUG, # При INFO показана стандартная информация. DEBUG - чтобы увидеть SQL запросы и прочее
+        v_in_bool_send_report_to_bug_report_chat = True, # Будет ли отправлено сообщение об ошибке по умолчанию или нет
     )
-    await start_project(v_in_bool_poling=True, rt) # *routers Перечень всех Router используемых в проекте
+    if v_in_bool_poling: # Запуск полинга
+        await start_project(l_aiogram_routers=[rt])
+    else:
+        s_webhook_url = f"https://{project_settings.HOST}/{PROJECT_NAME}/webhook"
+        await start_project(s_webhook_url, l_aiogram_routers=[rt]) # *routers Перечень всех Router используемых в проекте
+
+
+async def lifespan(app):
+    await setup(app)
+    yield
+
+
+app = FastAPI(root_path=f"/{PROJECT_NAME}", lifespan=lifespan)
+
+
+@app.post("/webhook")
+async def webhook(request: Request):
+    try:
+        update = AiogramUpdate.model_validate(await request.json(), context={"bot": bot})
+        await dispatcher.feed_update(bot, update)
+        return JSONResponse({ "status": "ok" }, 200)
+    except Exception as exc:
+        await write_log_error(exc)
+        return JSONResponse({"err": str(exc)}, 200)
 
 
 if __name__ == "__main__":
-    asyncio.run(start())
+    if project_settings.HOST == "localhost":
+        asyncio.run(setup(v_in_bool_poling=True))
+    else:
+        uvicorn.run(app, host=project_settings.HOST, port=project_settings.PORT,
+            ssl_keyfile=f"/etc/letsencrypt/live/{project_settings.HOST}/privkey.pem",
+            ssl_certfile=f"/etc/letsencrypt/live/{project_settings.HOST}/fullchain.pem"
+        )
 ```
 
 ### Функции доступные после применения `setup_base_project_settings`

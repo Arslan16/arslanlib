@@ -2,6 +2,7 @@ from aiogram.types import ContentType
 
 from .init_settings import bot
 
+
 dict_bot_methods = {
     ContentType.TEXT: bot.send_message,
     ContentType.AUDIO: bot.send_audio,
@@ -10,6 +11,7 @@ dict_bot_methods = {
     ContentType.PHOTO: bot.send_photo,
     ContentType.VOICE: bot.send_voice
 }
+
 
 dict_russian_content_types = {
     ContentType.TEXT : "Текст",
@@ -20,4 +22,3 @@ dict_russian_content_types = {
     ContentType.VOICE: "Голосовое",
     ContentType.VIDEO_NOTE: "Видеосообщение"
 }
-

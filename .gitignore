@@ -6,5 +6,11 @@ dist/
 wheels/
 *.egg-info
 
-# Virtual environments
+# Virtual environments + uv
 .venv
+uv.lock
+.python-version
+
+# Ruff
+
+.ruff_cache
