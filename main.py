@@ -26,8 +26,7 @@ from .model_registry import models_registrator
 
 async def set_standart_dispatcher_settings():
     if project_settings.LOGGING_LEVEL == logging.DEBUG:
-        dispatcher.callback_query.middleware(DebugUpdateMiddleware())
-        dispatcher.message.middleware(DebugUpdateMiddleware())
+        dispatcher.update.middleware(DebugUpdateMiddleware())
     dispatcher.update.middleware(DbSessionMiddleware(bot_async_sessionmaker, shared_redis))
     dispatcher.message.middleware(AntispamMiddleware(2))
     dispatcher.callback_query.middleware(AntispamMiddleware(1))
