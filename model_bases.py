@@ -1,6 +1,14 @@
 from datetime import datetime
 
-from sqlalchemy import Column, String, DateTime, BigInteger, Boolean, SmallInteger, Date
+from sqlalchemy import (
+    Column,
+    String,
+    DateTime,
+    BigInteger,
+    Boolean,
+    SmallInteger,
+    Date
+)
 from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import DeclarativeBase
 

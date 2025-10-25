@@ -12,7 +12,7 @@ from sqlalchemy import text as sqltext, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .init_settings import bot
-from custom_logger import (
+from .custom_logger import (
     write_log_error,
     write_log_info,
     standart_user_arguments,
@@ -29,11 +29,13 @@ from .keyboards import (
 )
 from .utils import (
     private_chat,
-    export_from_table_and_send,
+    export_from_table_and_send
+)
+from .database_utils import (
+    get_users_by_date_range_for_newsletter,
     save_to_t_disallowed_users,
     remove_user_from_disallowed_user,
-    is_url_correct,
-    get_users_by_date_range_for_newsletter
+    is_url_correct
 )
 from .message_utils import send_newsletter
 from .model_registry import models_registrator
