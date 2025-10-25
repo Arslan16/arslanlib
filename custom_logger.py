@@ -26,7 +26,7 @@ LOG_TIME_FORMAT = "%H:%M:%S %d.%m.%Y"
 STANDART_DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 LOGGER_ASYNC_SESSIONMAKER = async_sessionmaker(ENGINE)
 
-log_i_user_id = LogTable.i_user_id.name
+log_i_user_id = "i_user_id"
 user = "user"
 
 
@@ -71,7 +71,6 @@ def standart_user_arguments(source: CallbackQuery | Message):
 
 
 async def save_to_t_log(
-    v_in_i_user_id: int,
     v_in_msg: str,
     v_in_module: str,
     v_in_function: str,
@@ -80,7 +79,6 @@ async def save_to_t_log(
 ):
     try:
         incoming_data = LogTable(
-            i_user_id = v_in_i_user_id,
             s_msg = str(v_in_msg),
             s_module = str(v_in_module),
             s_function = str(v_in_function),
@@ -106,7 +104,6 @@ async def write_log_info(
         s_function_name = calling_frame.f_code.co_name
         i_line_num = calling_frame.f_lineno
         s_file_name = calling_frame.f_code.co_filename.split("/")[-1]
-        i_chat_id = v_in_dict_log_data.get(log_i_user_id)
 
         logger.bind(
             location=f"{s_file_name}:{i_line_num}",
@@ -114,7 +111,6 @@ async def write_log_info(
             payload=json.dumps(v_in_dict_log_data, indent=4, ensure_ascii=False),
         ).info(f"{v_in_msg}")
         await save_to_t_log(
-            i_chat_id,
             v_in_msg,
             s_file_name,
             s_function_name,
@@ -128,7 +124,6 @@ async def write_log_error(
     v_in_dict_log_data: dict={},
     v_in_bool_send_bug_report=project_settings.SEND_REPORT
 ):
-    i_chat_id = v_in_dict_log_data.get(log_i_user_id)
     if isinstance(v_in_error, Exception):
         tb: TracebackException = TracebackException.from_exception(v_in_error)
         if tb.stack:
@@ -142,7 +137,6 @@ async def write_log_error(
                 payload=json.dumps(v_in_dict_log_data, indent=4, ensure_ascii=False)
             ).error(f"{type(v_in_error)} {v_in_error}")
             await save_to_t_log(
-                i_chat_id,
                 str(v_in_error),
                 s_file_name,
                 s_function_name,
@@ -161,7 +155,6 @@ async def write_log_error(
             payload=json.dumps(v_in_dict_log_data, indent=4, ensure_ascii=False),
         ).error(f"{v_in_error}")
         await save_to_t_log(
-            i_chat_id,
             v_in_error,
             s_file_name,
             s_function_name,

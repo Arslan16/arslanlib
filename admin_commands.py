@@ -29,13 +29,13 @@ from .keyboards import (
 )
 from .utils import (
     private_chat,
-    export_from_table_and_send
+    export_from_table_and_send,
+    is_url_correct
 )
 from .database_utils import (
     get_users_by_date_range_for_newsletter,
     save_to_t_disallowed_users,
-    remove_user_from_disallowed_user,
-    is_url_correct
+    remove_user_from_disallowed_user
 )
 from .message_utils import send_newsletter
 from .model_registry import models_registrator

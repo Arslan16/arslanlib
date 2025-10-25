@@ -77,8 +77,7 @@ class LogTable(Table):
     __tablename__ = "t_logs"
 
     id = Column(BigInteger, autoincrement=True, primary_key=True, index=True)
-    i_user_id = Column(BigInteger, index=True)
-    s_msg =Column(String)
+    s_msg = Column(String)
     s_module = Column(String)
     s_function = Column(String)
     json_data = Column(JSON)
