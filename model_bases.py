@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from sqlalchemy import Column, String, DateTime, BigInteger, Boolean, SmallInteger, Date
 from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import DeclarativeBase
@@ -7,23 +8,23 @@ from sqlalchemy.orm import DeclarativeBase
 class Table(AsyncAttrs, DeclarativeBase):
     """Класс для создания таблиц в бд через наследование"""
     def to_dict(self) -> dict:
-        self.dict_obj = dict()
+        self.dict_obj = {}
         if self is None:
             return None
         for column in self.__table__.columns:
-            if isinstance(column.type, DateTime) or isinstance(column.type, Date):
+            if isinstance(column.type, (DateTime, Date)):
                 self.dict_obj[column.name] = getattr(self, column.name).isoformat()
             else:
                 self.dict_obj[column.name] = getattr(self, column.name)
         return self.dict_obj
-    
+
     def __str__(self):
         return f"{self.__dict__}"
 
 
 class UserTableBase(Table):
     __abstract__ = True
-    
+
     id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
     i_user_id = Column(BigInteger, index=True)
     s_firstname = Column(String)

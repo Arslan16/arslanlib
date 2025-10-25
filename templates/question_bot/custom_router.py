@@ -1,5 +1,5 @@
 from aiogram import Router
-from typing import Callable
+from collections.abc import Callable
 
 
 class CustomQuestionRouter(Router):

@@ -1,0 +1,44 @@
+[project]
+name = "bklib"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "aiogram>=3.22.0",
+    "asyncpg>=0.30.0",
+    "dotenv>=0.9.9",
+    "fastapi>=0.120.0",
+    "g4f>=0.6.4.3",
+    "loguru>=0.7.3",
+    "openpyxl>=3.1.5",
+    "redis>=7.0.0",
+    "ruff>=0.14.2",
+    "sqlalchemy>=2.0.44",
+    "sqlparse>=0.5.3",
+    "uvicorn>=0.38.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+filterwarnings = [
+  "ignore::pytest.PytestCollectionWarning"
+]
+
+[tool.ruff]
+line-length = 120
+# Эквивалент --strict
+select = [
+  "E",  # pycodestyle errors
+  "F",  # pyflakes
+  "W",  # warnings
+  "N",  # pep8-naming
+  "UP", # pyupgrade
+  "B",  # flake8-bugbear
+  "A",  # flake8-builtins
+  "C4", # flake8-comprehensions
+  "SIM",# flake8-simplify
+  "PL", # pylint-like checks
+]
+ignore = ["B008", "PLR0912", "PLR0911", "N801", "PLR0913"]

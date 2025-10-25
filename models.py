@@ -1,10 +1,11 @@
 import sqlparse
 import inspect
+
 from datetime import datetime, date
-from sqlalchemy import Column, String, JSON, DateTime, BigInteger, Boolean, SmallInteger, Date, Time, Integer
-from sqlalchemy.orm import DeclarativeMeta
+
+from sqlalchemy import Column, String, JSON, DateTime, BigInteger
 from sqlalchemy.dialects import postgresql
-from typing import TypeVar, Generic, Any, Optional
+from typing import Any
 from loguru import logger
 
 from .model_bases import Table
@@ -14,9 +15,9 @@ def debug_compile_sql_queries(v_in_query) -> None:
     try:
         s_sql_text = v_in_query.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
         logger.debug(\
-        f"\n---------------------------------------------------------------------------" + \
+        "\n---------------------------------------------------------------------------" + \
         f"\n{sqlparse.format(str(s_sql_text), reindent=True, keyword_case='upper')}" +  \
-        f"\n---------------------------------------------------------------------------\n"
+        "\n---------------------------------------------------------------------------\n"
         )
         return None
     except Exception as exc:
@@ -24,8 +25,7 @@ def debug_compile_sql_queries(v_in_query) -> None:
         return None
 
 
-T = TypeVar("T", bound=DeclarativeMeta)
-class ConvertedModelData(Generic[T]):
+class ConvertedModelData:
     """
     Отвязанная (detached) поверхностная копия ORM-инстанса типа T.
     Если scalar_result is None, внутри копирования полей не происходит,
@@ -34,7 +34,7 @@ class ConvertedModelData(Generic[T]):
     __table__: Table
     __tablename__: str
 
-    def __init__(self, scalar_result: Optional[T] = None, **overrides: Any) -> None:
+    def __init__(self, scalar_result: Table | None = None, **overrides: Any) -> None:
         if scalar_result is not None:
             self.__table__ = scalar_result.__table__
             self.__tablename__ = scalar_result.__tablename__
@@ -50,16 +50,14 @@ class ConvertedModelData(Generic[T]):
         """
         Собирает dict из полей через __dict__, конвертирует datetime в isoformat().
         """
-        dict_obj = dict()
+        dict_obj: dict = {}
         for k, v in self.__dict__.items():
-            if isinstance(v, datetime):
-                dict_obj[k] = v.isoformat()
-            elif isinstance(v, date):
+            if isinstance(v, (datetime, date)):
                 dict_obj[k] = v.isoformat()
             else:
                 dict_obj[k] = v
-    
-        if "__table__" in dict_obj.keys():
+
+        if "__table__" in dict_obj:
             dict_obj.pop("__table__")
         return dict_obj
 
@@ -90,7 +88,7 @@ class LogTable(Table):
 
 class DisallowedUserTable(Table):
     __tablename__ = "t_disallowed_users"
-    
+
     id = Column(BigInteger, primary_key=True, autoincrement=True, index=True)
     i_user_id = Column(BigInteger, index=True)
     s_username = Column(String)

@@ -1,6 +1,5 @@
 from datetime import datetime
 from sqlalchemy import Column, BigInteger, String, DateTime
-from sqlalchemy.dialects.postgresql import ARRAY
 
 from ...models import Table
 from ...model_bases import BotTableBase
@@ -20,7 +19,7 @@ class ClientTableReferalBase(Table):
 
 class BotTableReferalBase(BotTableBase):
     __abstract__ = True
-    
+
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     l_money_admin_ids = Column(String)
 
@@ -36,7 +35,7 @@ class ReferalTableBase(Table):
 
 class RewardsTableBase(Table):
     __abstract__ = True
-    
+
     id = Column(BigInteger, autoincrement=True, primary_key=True)
     i_reward = Column(BigInteger, unique=True)
     i_from_count_referals = Column(BigInteger, unique=True)
