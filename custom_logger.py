@@ -279,7 +279,7 @@ def format_update_debug(
 async def debug_update(
     v_in_update: Update
 ):
-    if v_in_update.message or v_in_update.callback_query:
+    try:
         state = await get_user_state(v_in_update, dispatcher)
 
         logger.debug(
@@ -290,3 +290,5 @@ async def debug_update(
             f"{v_in_update.model_dump_json(indent=4)}\n"
             f"\n{'-'*50}"
         )
+    except Exception as exc:
+        logger.error(exc)

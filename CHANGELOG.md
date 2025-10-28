@@ -27,3 +27,7 @@
 
 1. Добавил в `main.start_project` `allowed_updates=dispatcher.resolve_used_update_types()`
 2. Добавил форматный вывод `Update` в `custom_logger.debug_update`
+
+
+## 28.10.25 16:07
+1. в `custom_logger.debug_update` убрал `if` на фильтр события и добавил `try: except:`
