@@ -279,13 +279,16 @@ def format_update_debug(
 async def debug_update(
     v_in_update: Update
 ):
-    if v_in_update.message or v_in_update.callback_query:
+    try:
         state = await get_user_state(v_in_update, dispatcher)
-        src = v_in_update.message or v_in_update.callback_query
+
         logger.debug(
             f"\n{'-'*50}\n"
             f"AIOGRAM UPDATE DEBUG INFO\n"
+            f"type: {v_in_update.event_type}\n"
             f"STATE: {state}\n"
-            f"{format_update_debug(src)}"
+            f"{v_in_update.model_dump_json(indent=4)}\n"
             f"\n{'-'*50}"
         )
+    except Exception as exc:
+        logger.error(exc)

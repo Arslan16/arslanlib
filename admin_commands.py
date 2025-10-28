@@ -585,10 +585,10 @@ async def get_document_file_id(message: Message):
 #     await write_log_info("Удалено сообщение о вступлении | уходе из группы")
 
 
-@admin_rt.message(F.left_chat_member)
-async def delete_group_message_left_chat_members(message: Message):
-    await bot.delete_message(message.chat.id, message.message_id)
-    await write_log_info("Удалено сообщение об уходе из группы")
+# @admin_rt.message(F.left_chat_member)
+# async def delete_group_message_left_chat_members(message: Message):
+#     await bot.delete_message(message.chat.id, message.message_id)
+#     await write_log_info("Удалено сообщение об уходе из группы")
 
 
 @unknown_message_rt.message(F.text, private_chat)

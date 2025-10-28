@@ -34,7 +34,6 @@ async def set_standart_dispatcher_settings():
     dispatcher.callback_query.middleware(CheckAllowedUserMiddleware())
 
 
-
 async def setup_base_project_settings(
     v_in_logging_level: int = logging.INFO,
     v_in_bool_send_report_to_bug_report_chat: bool = True
@@ -100,11 +99,11 @@ async def start_project(
         dispatcher.include_routers(*l_aiogram_routers)
     dispatcher.include_routers(admin_rt, unknown_message_rt)
     if isinstance(v_in_s_webhook_url, str):
-        await bot.set_webhook(v_in_s_webhook_url)
+        await bot.set_webhook(v_in_s_webhook_url, allowed_updates=dispatcher.resolve_used_update_types())
         logger.info(f"Вебхук для бота {bot.info.username} установлен на {v_in_s_webhook_url}")
     else:
         try:
-            await dispatcher.start_polling(bot)
+            await dispatcher.start_polling(bot, allowed_updates=dispatcher.resolve_used_update_types())
         # except KeyboardInterrupt:
         #     logger.info("Bot was stopped!")
         except asyncio.exceptions.CancelledError:
