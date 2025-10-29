@@ -1,5 +1,6 @@
 import sqlparse
 import inspect
+import re
 
 from datetime import datetime, date
 
@@ -71,6 +72,20 @@ class ConvertedModelData:
 
     def __str__(self) -> str:
         return f"{self.__dict__!r}"
+
+    @classmethod
+    def from_dict(cls, v_in_dict: dict):
+        obj = cls.__new__(cls)
+        ISO_DT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$")
+        ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+        for k, v in v_in_dict.items():
+            if isinstance(v, str):
+                if ISO_DT_RE.match(v):
+                    v = datetime.fromisoformat(v)
+                elif ISO_DATE_RE.match(v):
+                    v = date.fromisoformat(v)
+            setattr(obj, k, v)
+        return obj
 
 
 class LogTable(Table):
