@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', path='css/base.css') }}">
+    <script src="{{ url_for('static', path='js/registration.js') }}"></script>
+    <title>Admin Panel</title>
+    </head>
+    <body>
+        <div class="stage">
+            <div class="card">
+                <br>
+                <label> Email
+                    <input type="email" name="email" id="emailInput">
+                </label>
+                <br>
+                <label> Пароль
+                    <input type="password" name="password" id="passwordInput">
+                </label>
+                <br>
+                <div class="btn_container">
+                    <button class="btn" onclick="register()">Регистрация</button>
+                    <h5><a href="../">Уже есть аккаунт? Войти</a></h5>
+                </div>  
+            </div>
+        </div>
+    </body>
+</html>

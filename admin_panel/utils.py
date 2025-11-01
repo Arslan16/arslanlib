@@ -1,0 +1,185 @@
+import openpyxl
+import re
+
+from openpyxl.styles import Alignment
+from typing import Any
+
+from loguru import logger
+import openpyxl.worksheet
+import openpyxl.worksheet.worksheet
+from sqlalchemy import BigInteger, String
+
+from ..models import (
+    Table,
+    reverse_russian_field_names,
+    russian_field_names
+)
+
+
+def map_columns_to_table_types(table: Table, data: dict[str, str]) -> dict[str, Any]:
+    """
+    Валидирует и приводит данные к типам столбцов таблицы SQLAlchemy.
+
+    Функция:
+    - Заменяет русские ключи в словаре на оригинальные имена столбцов;
+    - Приводит значения к типам столбцов таблицы (например, `String` -> str, `BigInteger` -> int);
+    - Присваивает None для пустых или отсутствующих значений;
+    - Логирует ошибки при некорректных данных.
+
+    Args:
+        table (Table): Модель SQLAlchemy, представляющая таблицу базы данных.
+        data (dict ([str, str])): ключ = имя столбца, значение = строковое представление значения.
+
+    Returns:
+        dict ([str, Any]): Словарь с данными, приведёнными к типам столбцов таблицы.
+    """
+    try:
+        clear_result: dict = {}
+        "Итоговый словарь с нужными типами данных и столбцами(ключами) и значениями"
+        data = { reverse_russian_field_names.get(key, key) : data[key] for key in data}
+        "Словарь отражающий запись в таблице, но уже с оригинальным названием столбца на английском"
+
+        for column in table.__table__.columns:
+            if data.get(column.name):
+                if data[column.name] in ("", None):
+                    clear_result[column.name] = None
+                elif isinstance(column.type, String):
+                    clear_result[column.name] = str(data[column.name])
+                elif isinstance(column.type, BigInteger):
+                    clear_result[column.name] = int(data[column.name])
+                else:
+                    clear_result[column.name] = data[column.name]
+                # можно добавить и остальные проверки на тип столбца и соответственное приведение к типу
+                # Используются только BigInteger и String т.к. только они представлены в текущих таблицах бд
+        return clear_result
+    except Exception as exc:
+        logger.error(exc)
+
+
+def auto_adjust_column_width(
+    ws: openpyxl.worksheet.worksheet.Worksheet
+):
+    """
+    Автоматически подбирает ширину столбцов Excel-листа на основе максимальной длины содержимого ячеек.
+
+    Функция:
+        - Игнорирует объединённые ячейки (MergedCell).
+        - Центрирует текст по горизонтали и вертикали в каждой ячейке.
+        - Добавляет небольшой запас к вычисленной ширине для улучшения читаемости.
+
+    Args:
+        ws (openpyxl.worksheet.worksheet.Worksheet): Рабочий лист Excel, в котором требуется подстроить ширину столбцов.
+    """
+    for column in ws.columns:
+        max_length = 0
+        columns = [cell for cell in column if not isinstance(cell, openpyxl.cell.cell.MergedCell)]
+        for cell in columns:
+            try:
+                if len(str(cell.value)) > max_length:
+                    max_length = len(cell.value)
+                cell.alignment = Alignment(horizontal='center', vertical='center')
+            except Exception as e:
+                logger.debug(e)
+        adjusted_width = (max_length + 2) * 1.2
+        # Переводим индекс столбца в буквы для установки ширины
+        column_index = openpyxl.utils.column_index_from_string(column[0].column_letter) if column else 1
+        col_letter = openpyxl.utils.get_column_letter(column_index)
+        ws.column_dimensions[col_letter].width = adjusted_width
+
+
+def save_data_to_excel(
+    v_in_model: Table,
+    v_in_dict_tuples: dict,
+    v_in_filepath: str
+):
+    """
+    Сохраняет данные из словарей в Excel-файл с автоматическим определением ширины столбцов.
+
+    Функция
+        - Формирует заголовки из имён колонок модели, с переводом на русский язык при наличии в `russian_field_names`.
+        - Все значения выравниваются и масштабируются по содержимому с помощью `auto_adjust_column_width()`.
+        - Использует `openpyxl` для генерации и сохранения файла.
+
+    Args:
+        v_in_model (Table): SQLAlchemy-модель, используемая для получения списка колонок и их имён.
+        v_in_dict_tuples (dict): Список словарей (или кортежей), содержащих данные для записи в таблицу.
+        v_in_filepath (str): Путь, по которому будет сохранён Excel-файл.
+    """
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = f"{v_in_model.__tablename__}"
+    columns = [column.name for column in v_in_model.__table__.columns]
+    # Переводим на русский если есть перевод :
+    list_translated_columns = [
+        old_name if russian_field_names.get(old_name, None) is None\
+                 else russian_field_names.get(old_name, None) for old_name in columns
+    ]
+    # Заголовки
+    ws.append(list_translated_columns)
+    # Заполнение данными
+    for tpl in v_in_dict_tuples:
+        ws.append([
+            tpl[column] for column in tpl
+        ])
+    # Выравнивание длинны ячеек по содержимому
+    auto_adjust_column_width(ws)
+    # Сохранение в файл
+    wb.save(v_in_filepath)
+
+
+def is_email_correct(
+    v_in_s_email: str,
+    v_in_i_min_lenght: int = 10,
+    v_in_i_max_lenght: int = 320
+) -> bool | str:
+    """
+    Проверяет валидность email — без кириллицы, эмодзи и коротких доменов.
+
+    Args:
+        v_in_s_email (str): email для проверки
+        v_in_i_min_lenght (int): Минимальная длина - по умолчанию 10 символов,
+        v_in_i_max_lenght (int): Максимальная длина - по умолчанию 320 символов по RFC
+    Returns:
+        result (bool | str): True если email валиден, иначе причина, почему не валиден
+    """
+    email_regex = re.compile(
+        r"^(?!.*\.\.)"                 # запрет двойных точек
+        r"[A-Za-z0-9._%+-]{2,64}"      # локальная часть (только латиница и базовые символы)
+        r"@"
+        r"(?:[A-Za-z0-9-]{2,63}\.)+"   # домен (одна или более точек)
+        r"[A-Za-z]{2,10}$"             # доменная зона (только латиница)
+    )
+    if isinstance(v_in_s_email, str)\
+       or len(v_in_s_email) > v_in_i_max_lenght\
+       or len(v_in_s_email) < v_in_i_min_lenght:  # RFC ограничение
+        return f"Длина email должна быть более {v_in_i_min_lenght} и менее {v_in_i_max_lenght} символов"
+    if re.search(r"[^\x00-\x7F]", v_in_s_email):  # не-ASCII символы
+        return "Email может быть написан только английскими буквами"
+    if bool(email_regex.match(v_in_s_email)):
+        return True
+    return "Не корректный email"
+
+
+def is_password_correct(
+    v_in_s_password: str,
+    v_in_i_min_lenght: int = 5,
+    v_in_i_max_lenght: int = 30
+) -> bool:
+    """
+    Проверяет валидность пароля — без кириллицы, Длиннее 5 символов.
+
+    Args:
+        v_in_s_password (str): пароль для проверки
+        v_in_i_min_lenght (int): минимальная длина пароля (По умолчанию - 5)
+        v_in_i_max_lenght (int): Максимальная длина - по умолчанию 30 символов
+
+    Returns:
+        result (bool | str): True если пароль валиден, иначе причина, почему не валиден
+    """
+    if re.search(r"[^\x00-\x7F]", v_in_s_password):  # не-ASCII символы
+        return "Пароль может содержать только английские буквы"
+    if isinstance(v_in_s_password, str)\
+       and len(v_in_s_password) < v_in_i_min_lenght\
+       or len(v_in_s_password) < v_in_i_max_lenght:
+        return f"Длина пароля должна быть более {v_in_i_min_lenght} и менее {v_in_i_max_lenght} символов"
+    return True

@@ -1,0 +1,22 @@
+<table>
+    <thead>
+        <th>Подробнее</th>
+        {% for column in columns %}
+            <th>{{ descriptions[column]|default(column) }}</th>
+        {% endfor %}
+    </thead>
+    <tbody>
+        {% for row in rows %}
+            <tr data-row-id="{{ row.id }}">
+                <td><button class="btn trigger" onclick="openModalToSaveRow('{{ row.id }}', '{{ tablename }}')">Подробнее</button></td>
+                {% for column in columns %}
+                    <td>{{ row[column] }}</td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<div class="inline" id="tableButtonsBar">
+    <button class="btn" onclick="export_tabledata('{{ tablename }}')" id="exportBtn">Экспорт</button>
+    <button class="btn" onclick="openModalToCreateRow('{{ tablename }}')" id="createRowBtn">Новая запись</button>
+</div>

@@ -108,3 +108,29 @@ class DisallowedUserTable(Table):
     s_username = Column(String)
     dt_dateupd = Column(DateTime, default=datetime.now)
 
+tables: dict[str, Table] = {
+
+}
+"Словарь, который под именем таблицы __tablename__ содержит ссылку на ее класс"
+
+russian_field_names: dict[str, str] = {
+    "id": "ИД",
+    "s_login": "Логин",
+    "s_password": "Пароль",
+    "i_owner_id": "ИД владельца",
+    "s_api_id": "АПИ ИД",
+    "s_api_hash": "АПИ Хэш",
+    "bool_active": "Активен",
+    "i_bot_id": "ИД аккаунта",
+    "s_word": "Слово"
+}
+"Русские названия полей таблиц. Ключ - оригинальное название столбца. Значение - перевод на русский"
+
+reverse_russian_field_names: dict[str, str] = {v : k for k, v in russian_field_names.items()}
+"""Обратный словарь для перевода с русского на английский. Ключ - перевод на русский.
+Значение - оригинальное название столбца"""
+
+russian_tablenames: dict[str, str] = {
+
+}
+"Определяет набор доступных таблиц на админ панели а также их перевод на русский. `Перевод : __tablename__`"

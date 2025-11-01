@@ -1,0 +1,13 @@
+{% for column in columns %}
+    {% if column != 'id' %}
+        <div>
+            <label>{{ descriptions[column] or column }}
+                <textarea></textarea>
+            </label>
+        </div>
+    {% endif %}
+{% endfor %}
+
+<div class="btn_container">
+    <button class="btn" onclick="modalCreateOnClick()">Сохранить</button>
+</div>
