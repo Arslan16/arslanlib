@@ -11,12 +11,12 @@ from sqlalchemy.exc import (
     DBAPIError
 )
 
-from ..models import BaseTable
-from ..custom_logger import write_log_error
+from ...models import Table
+from ...custom_logger import write_log_error
 
 
 async def get_all_rows_from_table(
-    v_in_table: BaseTable,
+    v_in_table: Table,
     v_in_session: AsyncSession
 ) -> list[dict[str, Any]]:
     """
@@ -28,7 +28,7 @@ async def get_all_rows_from_table(
     - Логирует ошибки и возвращает пустой список при исключениях.
 
     Args:
-        v_in_table (BaseTable): Модель SQLAlchemy, представляющая таблицу базы данных.
+        v_in_table (Table): Модель SQLAlchemy, представляющая таблицу базы данных.
         v_in_session (AsyncSession): Асинхронная сессия SQLAlchemy для работы с базой данных.
 
     Returns:
@@ -59,7 +59,7 @@ async def get_all_rows_from_table(
 
 async def get_full_row_for_admin(
     v_in_i_row_id: int,
-    v_in_table: BaseTable,
+    v_in_table: Table,
     v_in_session: AsyncSession
 ) -> dict[str, str | int | bool]:
     """
@@ -73,7 +73,7 @@ async def get_full_row_for_admin(
 
     Args:
         v_in_row_id (int): Идентификатор записи в таблице.
-        v_in_table (BaseTable): Модель SQLAlchemy, представляющая таблицу базы данных.
+        v_in_table (Table): Модель SQLAlchemy, представляющая таблицу базы данных.
         v_in_session (AsyncSession): Асинхронная сессия SQLAlchemy для работы с базой данных.
 
     Returns:
@@ -107,7 +107,7 @@ async def get_full_row_for_admin(
 
 async def update_row(
     v_in_i_row_id: int,
-    v_in_table: BaseTable,
+    v_in_table: Table,
     v_in_dict_data: dict[str, str | int | bool],
     v_in_session: AsyncSession
 ) -> bool | str:
@@ -122,7 +122,7 @@ async def update_row(
 
     Args:
         v_in_row_id (int): Идентификатор обновляемой записи.
-        v_in_table (BaseTable): Модель SQLAlchemy, представляющая таблицу базы данных.
+        v_in_table (Table): Модель SQLAlchemy, представляющая таблицу базы данных.
         v_in_data (dict ([str, str | int])): Словарь с данными для обновления. Ключ = имя столбца, значение = новое значение.
         v_in_session (AsyncSession): Асинхронная сессия SQLAlchemy для работы с БД.
 
@@ -156,7 +156,7 @@ async def update_row(
 
 
 async def create_row(
-    v_in_table: BaseTable,
+    v_in_table: Table,
     v_in_dict_data: dict[str, str | int | bool],
     v_in_session: AsyncSession
 ) -> int | str:
@@ -170,7 +170,7 @@ async def create_row(
     - Логирует ошибки и возвращает текст ошибки при неудаче.
 
     Args:
-        v_in_table (BaseTable): Модель SQLAlchemy, представляющая таблицу базы данных.
+        v_in_table (Table): Модель SQLAlchemy, представляющая таблицу базы данных.
         v_in_data (dict ([str, Any])): Словарь с данными для новой записи. Ключ = имя столбца, значение = значение.
         v_in_session (AsyncSession): Асинхронная сессия SQLAlchemy для работы с БД.
 
@@ -206,7 +206,7 @@ async def create_row(
 
 async def delete_row(
     v_in_row_id: int,
-    v_in_table: BaseTable,
+    v_in_table: Table,
     v_in_session: AsyncSession
 ) -> bool | str:
     """
@@ -219,7 +219,7 @@ async def delete_row(
 
     Args:
         v_in_row_id (int): ID записи, которую нужно удалить.
-        v_in_table (BaseTable): Модель SQLAlchemy, представляющая таблицу базы данных.
+        v_in_table (Table): Модель SQLAlchemy, представляющая таблицу базы данных.
         v_in_session (AsyncSession): Асинхронная сессия SQLAlchemy для работы с БД.
 
     Returns:

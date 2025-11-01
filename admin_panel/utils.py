@@ -9,11 +9,7 @@ import openpyxl.worksheet
 import openpyxl.worksheet.worksheet
 from sqlalchemy import BigInteger, String
 
-from ..models import (
-    Table,
-    reverse_russian_field_names,
-    russian_field_names
-)
+from ..models import Table, models_registrator
 
 
 def map_columns_to_table_types(table: Table, data: dict[str, str]) -> dict[str, Any]:
@@ -36,7 +32,7 @@ def map_columns_to_table_types(table: Table, data: dict[str, str]) -> dict[str, 
     try:
         clear_result: dict = {}
         "Итоговый словарь с нужными типами данных и столбцами(ключами) и значениями"
-        data = { reverse_russian_field_names.get(key, key) : data[key] for key in data}
+        data = { models_registrator.reverse_russian_field_names.get(key, key) : data[key] for key in data}
         "Словарь отражающий запись в таблице, но уже с оригинальным названием столбца на английском"
 
         for column in table.__table__.columns:
@@ -111,8 +107,8 @@ def save_data_to_excel(
     columns = [column.name for column in v_in_model.__table__.columns]
     # Переводим на русский если есть перевод :
     list_translated_columns = [
-        old_name if russian_field_names.get(old_name, None) is None\
-                 else russian_field_names.get(old_name, None) for old_name in columns
+        old_name if models_registrator.russian_field_names.get(old_name, None) is None\
+                 else models_registrator.russian_field_names.get(old_name, None) for old_name in columns
     ]
     # Заголовки
     ws.append(list_translated_columns)

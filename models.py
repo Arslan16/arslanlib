@@ -10,6 +10,7 @@ from typing import Any
 from loguru import logger
 
 from .model_bases import Table
+from .model_registry import models_registrator
 
 
 def debug_compile_sql_queries(v_in_query) -> None:
@@ -88,6 +89,7 @@ class ConvertedModelData:
         return obj
 
 
+@models_registrator.register
 class LogTable(Table):
     __tablename__ = "t_logs"
 
@@ -100,6 +102,7 @@ class LogTable(Table):
     dt_dateupd = Column(DateTime, default=datetime.now)
 
 
+@models_registrator.register
 class DisallowedUserTable(Table):
     __tablename__ = "t_disallowed_users"
 
@@ -113,24 +116,23 @@ tables: dict[str, Table] = {
 }
 "Словарь, который под именем таблицы __tablename__ содержит ссылку на ее класс"
 
-russian_field_names: dict[str, str] = {
+models_registrator.setup_fileds_translations({
     "id": "ИД",
-    "s_login": "Логин",
-    "s_password": "Пароль",
-    "i_owner_id": "ИД владельца",
-    "s_api_id": "АПИ ИД",
-    "s_api_hash": "АПИ Хэш",
-    "bool_active": "Активен",
-    "i_bot_id": "ИД аккаунта",
-    "s_word": "Слово"
-}
+    "s_msg": "Сообщение",
+    "s_module": "Модуль",
+    "s_function": "Функция",
+    "json_data": "Данные",
+    "s_type": "Тип",
+    "dt_dateupd": "Дата обновления",
+    "i_user_id": "ИД пользователя",
+    "s_username": "Юзернейм"
+})
 "Русские названия полей таблиц. Ключ - оригинальное название столбца. Значение - перевод на русский"
 
-reverse_russian_field_names: dict[str, str] = {v : k for k, v in russian_field_names.items()}
-"""Обратный словарь для перевода с русского на английский. Ключ - перевод на русский.
-Значение - оригинальное название столбца"""
-
-russian_tablenames: dict[str, str] = {
-
-}
+models_registrator.setup_tables_translations({
+    "Логи": LogTable.__tablename__,
+    "Заблокированные": DisallowedUserTable.__tablename__
+})
 "Определяет набор доступных таблиц на админ панели а также их перевод на русский. `Перевод : __tablename__`"
+
+models_registrator.setup_reverse_russian_field_names()

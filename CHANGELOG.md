@@ -48,3 +48,11 @@
 2. Добавил модули для работы с битрикс и prodamus в `extensions` 
 
 Ничего не тестировал
+
+
+## 02.11.25 02:22
+
+1. Смог внедрить админ панель, но не сильно тестировал. Проблемы есть с root_path. почему то работает без него
+2. `model_registry.ModelRegistry` добавил функции `setup_fileds_translations` `setup_tables_translations` `setup_reverse_russian_field_names`
+3. В `models` стал регистрировать через `model_registrator` таблицы `t_logs` `t_disallowed_users`
+

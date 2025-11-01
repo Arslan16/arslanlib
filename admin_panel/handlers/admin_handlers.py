@@ -13,12 +13,9 @@ from ..database_utils.dml import (
     get_full_row_for_admin,
     update_row,
 )
-from ...models import (
-    Table,
-    russian_field_names,
-    tables,
-    russian_tablenames
-)
+from ...models import Table
+from ...model_registry import models_registrator
+
 from ..utils import map_columns_to_table_types
 
 from ..config import TEMPLATES
@@ -61,7 +58,7 @@ async def index_get_handler(
         request,
         "index.html",
         {
-            "tables": russian_tablenames
+            "tables": models_registrator.russian_tablenames
         }
     )
 
@@ -92,12 +89,12 @@ async def get_table_data(
             - словарь русских описаний полей (`descriptions`);
             - строки данных в формате list[dict].
     """
-    table: Table | None = tables.get(data.tablename)
+    table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
     if table is not None:
         rows: list[dict[str, Any]] = await get_all_rows_from_table(
-                table=table,
-                session=session
+            v_in_table=table,
+            v_in_session=session
         )
         """Список словарей отражающих запись в базе данных по принципу
         ключ:столбец значение:значение столбца"""
@@ -108,7 +105,7 @@ async def get_table_data(
             {
                 "tablename": data.tablename,
                 "columns": [column.name for column in table.__table__.columns],
-                "descriptions": russian_field_names,
+                "descriptions": models_registrator.russian_field_names,
                 "rows": rows
             }
         )
@@ -141,14 +138,14 @@ async def get_table_row_post_handler(
             - словарём русских описаний полей (`descriptions`);
             - списком колонок для отображения.
     """
-    table: Table | None = tables.get(data.tablename)
+    table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
 
     if table is not None:
         row_info: dict[str, Any] = await get_full_row_for_admin(
-            row_id=data.id,
-            table=table,
-            session=session
+            v_in_i_row_id=data.id,
+            v_in_table=table,
+            v_in_session=session
         )
         """Информация о конкретной карточке извлеченной по ее ид,
         содержащая полуню информацию о ней для редактирования админом"""
@@ -160,7 +157,7 @@ async def get_table_row_post_handler(
             {
                 "row_id": data.id,
                 "row_info": row_info,
-                "descriptions": russian_field_names,
+                "descriptions": models_registrator.russian_field_names,
                 "columns": row_info.keys()
             }
         )
@@ -189,7 +186,7 @@ async def save_row_post_handler(
             - `{"ok": True}` с кодом 200 при успешном обновлении;
             - `{"ok": False, "error": str}` с кодом 500 при ошибке обновления.
     """
-    table: Table | None = tables.get(data.tablename)
+    table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
     if table is not None:
         normalized_data: dict[str, Any] = map_columns_to_table_types(
@@ -198,10 +195,10 @@ async def save_row_post_handler(
         )
 
         update_res: bool | str = await update_row(
-            row_id=data.id,
-            table=table,
-            data=normalized_data,
-            session=session
+            v_in_row_id=data.id,
+            v_in_table=table,
+            v_in_data=normalized_data,
+            v_in_session=session
         )
         if update_res is True:
             return JSONResponse(
@@ -244,7 +241,7 @@ async def create_row_get_handler(
             - список названий колонок (`columns`).
     """
 
-    table: Table | None = tables.get(data.tablename)
+    table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
     if table is not None:
         columns: list[str] = [column.name for column in table.__table__.columns]
@@ -254,7 +251,7 @@ async def create_row_get_handler(
             request,
             "modal_create.html",
             {
-                "descriptions": russian_field_names,
+                "descriptions": models_registrator.russian_field_names,
                 "columns": columns
             }
         )
@@ -283,7 +280,7 @@ async def create_row_post_handler(
             - `{"ok": True, "id": new_id}` — если запись успешно создана;
             - `{"ok": False, "error": error_message}` — если произошла ошибка.
     """
-    table: Table | None = tables.get(data.tablename)
+    table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
     if table is not None:
         normalized_data: dict[str, Any] = map_columns_to_table_types(
@@ -293,9 +290,9 @@ async def create_row_post_handler(
         "Приведенные к нужным типам данные, отражающие новую запись в бд"
 
         new_id: int | str = await create_row(
-            table=table,
-            data=normalized_data,
-            session=session
+            v_in_table=table,
+            v_in_dict_data=normalized_data,
+            v_in_session=session
         )
 
         if isinstance(new_id, int):
@@ -338,7 +335,7 @@ async def delete_row_post_handler(
             - `{"ok": True}` — если запись успешно удалена;
             - `{"ok": False, "error": error_message}` — если произошла ошибка.
     """
-    table: Table | None = tables.get(data.tablename)
+    table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
     if table is not None:
         del_res: bool = await delete_row(data.id, table, session)
@@ -365,7 +362,7 @@ async def download_table(
     data: GetTableDataModel,
     session: AsyncSession = Depends(async_session_generator)
 ):
-    table: Table | None = tables.get(data.tablename)
+    table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
     if table is not None:
         l_table_data = await get_all_rows_from_table(table, session)
