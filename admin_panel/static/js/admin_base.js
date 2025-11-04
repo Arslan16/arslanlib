@@ -92,3 +92,49 @@ async function export_tabledata(tableName) {
         alert("Ошибка загрузки файла");
     }
 };
+
+async function pageSelectOnChange(event, tableName) {
+    const tablePlaceHolder = document.getElementById("tablePlaceHolder");
+    const perPageSelector = document.getElementById("per-page-select");
+    const response = await fetch("./get_table_data", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+            {
+                "tablename": tableName,
+                "page": event.value,
+                "per_page": perPageSelector.value
+            }
+        )
+    });
+
+    if (response.ok) {
+        tablePlaceHolder.innerHTML = await response.text();
+    } else {
+        console.log(response.text());
+    }
+}
+
+async function paginationSelectOnChange(event, tableName) {
+    const tablePlaceHolder = document.getElementById("tablePlaceHolder");
+    const response = await fetch("./get_table_data", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+            {
+                "tablename": tableName,
+                "per_page": event.value
+            }
+        )
+    });
+
+    if (response.ok) {
+        tablePlaceHolder.innerHTML = await response.text();
+    } else {
+        console.log(response.text());
+    }
+}

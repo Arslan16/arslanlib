@@ -31,6 +31,9 @@ class ProjectSettings:
     bot: Optional[CustomBot] = EmptyBot()
     dispatcher: Optional[Dispatcher] = None
     ENGINE: AsyncEngine = None
+    bot_async_sessionmaker: async_sessionmaker
+    LOGGER_ASYNC_SESSIONMAKER: async_sessionmaker
+    ADMIN_PANEL_ASYNC_SESSION_MAKER: async_sessionmaker
 
     def __new__(cls, *args, **kwargs):
         if cls.__instance is None:
@@ -65,6 +68,7 @@ class ProjectSettings:
                 json_serializer=lambda obj: json.dumps(obj, ensure_ascii=False)
             )
             cls.bot_async_sessionmaker = async_sessionmaker(cls.ENGINE, expire_on_commit=False)
+            cls.LOGGER_ASYNC_SESSIONMAKER = async_sessionmaker(cls.ENGINE, expire_on_commit=True)
 
     @classmethod
     def load_project_settings(cls):
@@ -95,3 +99,7 @@ class ProjectSettings:
     @classmethod
     def set_send_report(cls, v_in_send_report: bool):
         cls.SEND_REPORT = v_in_send_report
+
+    @classmethod
+    def setup_admin_panel_async_sessionmaker(cls):
+        cls.ADMIN_PANEL_ASYNC_SESSION_MAKER = async_sessionmaker(cls.ENGINE)

@@ -10,7 +10,6 @@ from aiogram import Dispatcher
 from aiogram.types import Message, CallbackQuery, Update
 from aiogram.fsm.storage.base import StorageKey
 from loguru import logger
-from sqlalchemy.ext.asyncio import async_sessionmaker
 
 # Internal :
 from .models import LogTable
@@ -19,7 +18,6 @@ from .init_settings import ProjectSettings
 
 LOG_TIME_FORMAT = "%H:%M:%S %d.%m.%Y"
 STANDART_DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
-LOGGER_ASYNC_SESSIONMAKER = async_sessionmaker(ProjectSettings.ENGINE)
 
 log_i_user_id = "i_user_id"
 user = "user"
@@ -81,7 +79,7 @@ async def save_to_t_log(
             s_type = str(v_in_type),
             dt_dateupd = datetime.now()
         )
-        async with LOGGER_ASYNC_SESSIONMAKER() as session, session.begin():
+        async with ProjectSettings.LOGGER_ASYNC_SESSIONMAKER() as session, session.begin():
             session.add(incoming_data)
             await session.commit()
                 #logger.info(successful_save(Log))

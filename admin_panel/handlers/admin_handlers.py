@@ -11,6 +11,8 @@ from ..database_utils.dml import (
     delete_row,
     get_all_rows_from_table,
     get_full_row_for_admin,
+    get_rows_in_range,
+    get_total_count,
     update_row,
 )
 from ...models import Table
@@ -92,21 +94,34 @@ async def get_table_data(
     table: Table | None = getattr(models_registrator, data.tablename)
     "Модель таблицы базы данных извлеченная по ее названию"
     if table is not None:
-        rows: list[dict[str, Any]] = await get_all_rows_from_table(
+        total = await get_total_count(table, session)
+        total = int(total) if total != None else 1
+        if total != 0:
+            pages_total = -(total // - data.per_page - 1)
+        else:
+            pages_total = 1
+        if total <= 1:
+            pages_total = 1
+        rows: list[dict[str, Any]] = await get_rows_in_range(
             v_in_table=table,
-            v_in_session=session
+            v_in_i_start_row=data.page * data.per_page - data.per_page + 1,
+            v_in_i_per_page=data.per_page,
+            v_in_session=session,
         )
         """Список словарей отражающих запись в базе данных по принципу
         ключ:столбец значение:значение столбца"""
-
-        logger.debug(f"{rows=}")
+        logger.debug(f"\n\n{'\n'.join(map(str, rows))}")
         return TEMPLATES.TemplateResponse(
             request, "table.html",
             {
                 "tablename": data.tablename,
                 "columns": [column.name for column in table.__table__.columns],
                 "descriptions": models_registrator.russian_field_names,
-                "rows": rows
+                "rows": rows,
+                "per_page": data.per_page,
+                "total": pages_total,
+                "current_page": data.page,
+                "current_per_page": data.per_page
             }
         )
 

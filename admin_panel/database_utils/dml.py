@@ -1,7 +1,7 @@
 import asyncpg
 
 from typing import Any
-from sqlalchemy import insert, select, update, delete
+from sqlalchemy import insert, select, update, delete, func, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Insert, Select, Update, Delete
 from sqlalchemy.exc import (
@@ -13,6 +13,32 @@ from sqlalchemy.exc import (
 
 from ...models import Table
 from ...custom_logger import write_log_error
+
+
+async def get_total_count(
+    v_in_table: Table,
+    v_in_session: AsyncSession
+) -> int:
+    try:
+        async with v_in_session.begin():
+            stmt = select(func.count()).select_from(v_in_table)
+            total_count = await v_in_session.scalar(stmt)
+            return total_count
+    except OperationalError as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return 0
+
+    except SQLAlchemyError as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return 0
+
+    except AttributeError as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return 0
+
+    except Exception as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return 0
 
 
 async def get_all_rows_from_table(
@@ -38,6 +64,60 @@ async def get_all_rows_from_table(
     try:
         async with v_in_session.begin():
             stmt: Select = select(*v_in_table.__table__.columns)
+            result = await v_in_session.execute(stmt)
+            return [dict(res) for res in result.mappings().all()]
+    except OperationalError as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return []
+
+    except SQLAlchemyError as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return []
+
+    except AttributeError as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return []
+
+    except Exception as exc:
+        await write_log_error(exc, {"__tablename__": v_in_table.__tablename__})
+        return []
+
+
+async def get_rows_in_range(
+    v_in_table: Table,
+    v_in_i_start_row: int,
+    v_in_i_per_page: int,
+    v_in_session: AsyncSession
+) -> list[dict[str, Any]]:
+    """
+    Извлекает все строки из указанной таблицы базы данных в требуемом диапазоне.
+
+    Функция:
+    - Определяет все столбцы таблицы через её модель (`table.__table__.columns`);
+    - Выполняет асинхронный запрос к базе данных для получения всех записей;
+    - Логирует ошибки и возвращает пустой список при исключениях.
+
+    Args:
+        v_in_table (Table): Модель SQLAlchemy, представляющая таблицу базы данных.
+        v_in_i_start_row (int): позиция с которой начинается отсчет(невключительно) (offset)
+        v_in_i_per_page (int): сколько будет извлечено записей (limit)
+        v_in_session (AsyncSession): Асинхронная сессия SQLAlchemy для работы с базой данных.
+
+    Returns:
+        list(dict[str, Any]): Список словарей, где ключ = имя столбца, значение = значение столбца.
+        Пустой список, если таблица пуста или произошла ошибка.
+    """
+    try:
+        async with v_in_session.begin():
+            stmt: Select = select(
+                    *v_in_table.__table__.columns
+                ).order_by(
+                    desc(v_in_table.id)
+                ).offset(
+                    v_in_i_start_row
+                ).limit(
+                    v_in_i_per_page
+            )
             result = await v_in_session.execute(stmt)
             return [dict(res) for res in result.mappings().all()]
     except OperationalError as exc:

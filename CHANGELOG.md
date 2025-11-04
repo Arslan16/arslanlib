@@ -62,3 +62,9 @@
 2. Сделал авторизацию через `jwt-token`. Также в `.env` сделал необходимым указывать SECRET KEY для JWT.
 3. В `init_settings.ProjectSettings` сделал механизм опциональных значений
 
+## 05.11.25 02:02
+
+1. Добавил к админ панели пагинацию и выбор страницы
+2. К `init_settings.ProjectSettings` добавил метод `setup_admin_panel_async_sessionmaker` который отрабатывает в `setup_admin_panel`
+3. К `init_settings.ProjectSettings` добавил `LOGGER_ASYNC_SESSIONMAKER`
+4. В `admin_panel.dependencies.get_current_user` сделал redirect на страницу входа при ошибке `jwt`

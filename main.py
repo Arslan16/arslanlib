@@ -1,7 +1,7 @@
 import logging
 import aiohttp
 import asyncio
-from aiogram import Router
+from aiogram import Dispatcher, Router
 from sqlalchemy import select
 
 from .init_settings import ProjectSettings
@@ -37,7 +37,8 @@ async def setup_base_project_settings(
     async with ProjectSettings.ENGINE.begin() as conn:
         await conn.run_sync(Table.metadata.create_all)
         logger.info("Применены базовые настройки проекта ...")
-    await set_standart_dispatcher_settings()
+    if isinstance(ProjectSettings.dispatcher, Dispatcher):
+        await set_standart_dispatcher_settings()
 
 
 async def start_project(

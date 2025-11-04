@@ -25,35 +25,48 @@ ul li {
 #tablePlaceHolder {
     display: flex;
     flex-direction: column;
-    max-height: 30vh;
-    padding-bottom: 2vh;
-    min-height: 50vh;
+    min-height: 80vh;
+    max-height: 80vh;
+    padding-bottom: 1vh;
+    border: 1px solid #ccc;
+}
+
+/* Оборачиваем таблицу в отдельный контейнер */
+.table-scroll-container {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: auto;
 }
 
 #tablePlaceHolder table {
-    /* flex: 1; */
-    overflow: auto;
-    border-collapse: collapse;
-    table-layout: auto;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
-#tablePlaceHolder table td, #tablePlaceHolder table th {
-    width: auto;
+#tablePlaceHolder table th, 
+#tablePlaceHolder table td {
     text-align: center;
     padding: 8px;
     border: 1px solid #ccc;
-    overflow-x: scroll;
+    white-space: nowrap;
 }
 
-#tablePlaceHolder table th {
-    white-space: nowrap;
+#tablePlaceHolder thead th {
+    position: sticky;
+    top: 0;
+    background-color: #fff;
+    z-index: 1;
+    border: 1px solid black;
 }
 
 #tableButtonsBar {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding-top: 1vh;
-    margin-bottom: 1vh;
-    margin-top: auto;
+    gap: 1vh;
+    padding: 1vh;
+    margin-top: auto; /* <-- это важно, прижимает к низу контейнера */
+    background-color: #fff;
+    border-top: 1px solid #ccc;
 }

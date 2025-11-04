@@ -144,3 +144,46 @@ textarea {
     width: 100%;
     text-align: center;
 }
+
+.selector-container {
+    margin-bottom: 1vh;
+}
+
+select {
+    width: 50%;
+    padding: 1vh 1vh;
+    border: 1px solid rgba(12, 12, 12, 0.08);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: #0b1220;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), 
+                      linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+    background-position: calc(100% - 20px) calc(1em + 2px), calc(100% - 15px) calc(1em + 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    transition: border 0.2s ease, box-shadow 0.2s ease, background-position 0.2s ease;
+    cursor: pointer;
+}
+
+/* Hover — лёгкий акцент */
+select:hover {
+    border-color: rgba(12, 12, 12, 0.2);
+}
+
+/* Focus — как у input/textarea */
+select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    background-position: calc(100% - 15px) calc(1em + 2px), calc(100% - 10px) calc(1em + 2px);
+}
+
+/* Для disabled-состояния */
+select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

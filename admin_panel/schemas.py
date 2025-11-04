@@ -11,6 +11,8 @@ class GetTableDataModel(BaseModel):
         tablename (str): Имя таблицы в базе данных для получения всех записей.
     """
     tablename: str
+    page: int = 1
+    per_page: int = 10
 
 
 class GetTableRowModel(BaseModel):
