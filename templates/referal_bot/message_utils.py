@@ -2,7 +2,7 @@ from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
-from ...init_settings import bot
+from ...init_settings import ProjectSettings
 from ...custom_logger import (
     log_i_user_id,
     user,
@@ -31,8 +31,8 @@ async def send_money_output_request_to_admin(
         f"Телефон:<code>{v_in_client.s_phone_number}</code>\n\n"
         f"Желает списать: <code>{v_in_message.text} {s_output_type}</code>"
     )
-    await bot.send_messages_to_different_users(
-        v_in_l_i_user_id=bot.settings.l_money_admin_ids,
+    await ProjectSettings.bot.send_messages_to_different_users(
+        v_in_l_i_user_id=ProjectSettings.bot.settings.l_money_admin_ids,
         v_in_s_text=txt,
         v_in_s_redis_key=approve_money_output_key(v_in_message.from_user.id),
         v_in_reply_markup=get_money_output_admin_approve_keyboard(
@@ -60,9 +60,9 @@ async def send_to_admin_notification_about_new_referal(
             f"ФИО: {client.s_fio}\n"
             f"Телефон: {client.s_phone_number}\n"
         )
-        for chat_id in bot.settings.l_admin_ids:
+        for chat_id in ProjectSettings.bot.settings.l_admin_ids:
             try:
-                await bot.send_message(chat_id, s_txt, save_message=False)
+                await ProjectSettings.bot.send_message(chat_id, s_txt, save_message=False)
             except Exception as exc:
                 logger.error(exc)
         await write_log_info(
@@ -95,7 +95,7 @@ async def send_to_sponsor_notification_about_new_referal(
             f"{username_if_exists(v_in_message.from_user.username)}"
             f"Имя:{v_in_message.from_user.first_name}"
         )
-        await bot.send_message(v_in_i_sponsor_id, s_txt, save_message=False)
+        await ProjectSettings.bot.send_message(v_in_i_sponsor_id, s_txt, save_message=False)
         await write_log_info(
             "Уведомление о новом реферале отправлено спонсору",
             {

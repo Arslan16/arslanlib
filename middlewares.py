@@ -6,7 +6,7 @@ from aiogram import BaseMiddleware
 from aiogram.types import TelegramObject, Message, CallbackQuery, Update
 
 from .database_utils import is_disallowed_user_exists
-from .init_settings import bot
+from .init_settings import ProjectSettings
 from .custom_logger import debug_update
 
 
@@ -41,7 +41,7 @@ class AntispamMiddleware(BaseMiddleware):
     async def __call__(self, handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
                              event: Message | CallbackQuery, data: dict[str, Any]) -> Any:
         user_id = event.from_user.id
-        if user_id in bot.settings.l_admin_ids or (hasattr(event, "chat") and event.chat.type != "private"):
+        if user_id in ProjectSettings.bot.settings.l_admin_ids or (hasattr(event, "chat") and event.chat.type != "private"):
             return await handler(event, data)
         else:
             current_time = datetime.now()
@@ -62,16 +62,16 @@ class AntispamMiddleware(BaseMiddleware):
             if delta < self.cooldown and user.get("counter", 0) > i_first_warning_counter:
                 user['last_message_time'] = current_time
                 if user.get('counter', 0) == i_first_warning_counter:
-                    await bot.send_message(chat_id=event.from_user.id,
+                    await ProjectSettings.bot.send_message(chat_id=event.from_user.id,
                         text=f'Отправляйте сообщения не чаще чем раз в {self.cooldown} секунд/у')
                 if user.get('counter', 0) == i_last_warning_counter:
                     user['in_black_list'] = 1
-                    await bot.send_message(chat_id=event.from_user.id,
+                    await ProjectSettings.bot.send_message(chat_id=event.from_user.id,
                         text='Вы добавлены в черный список, бот будет доступен через сутки')
                 else:
                     # Новое уведомление о слишком быстром нажатии на кнопки
                     # Уведомление добавлено для информирования пользователя о нарушении антиспам-ограничения
-                    await bot.send_message(chat_id=event.from_user.id,
+                    await ProjectSettings.bot.send_message(chat_id=event.from_user.id,
                         text=f'Вы слишком быстро нажимаете на кнопки, подождите {self.cooldown - delta} секунд')
                 print("middlewares.py:104 IgnoreUpdate()")
                 return

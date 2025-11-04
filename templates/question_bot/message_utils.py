@@ -2,7 +2,7 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...init_settings import bot
+from ...init_settings import ProjectSettings
 from ...custom_logger import (
     log_i_user_id,
     logger,
@@ -24,7 +24,7 @@ async def handle_question(
     await v_in_state.set_state(QuestionState.custom_answer)
     await v_in_state.update_data(s_question=v_in_question, i_order_number=v_in_i_order_number)
     logger.debug(f"{v_in_question=} {v_in_i_order_number=}")
-    await bot.send_message(
+    await ProjectSettings.bot.send_message(
         chat_id=v_in_source.from_user.id,
         text=v_in_question,
         save_message=False

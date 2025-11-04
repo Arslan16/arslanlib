@@ -1,15 +1,15 @@
 from aiogram.types import ContentType
 
-from .init_settings import bot
+from .init_settings import ProjectSettings
 
 
 dict_bot_methods = {
-    ContentType.TEXT: bot.send_message,
-    ContentType.AUDIO: bot.send_audio,
-    ContentType.VIDEO: bot.send_video,
-    ContentType.DOCUMENT: bot.send_document,
-    ContentType.PHOTO: bot.send_photo,
-    ContentType.VOICE: bot.send_voice
+    ContentType.TEXT: ProjectSettings.bot.send_message,
+    ContentType.AUDIO: ProjectSettings.bot.send_audio,
+    ContentType.VIDEO: ProjectSettings.bot.send_video,
+    ContentType.DOCUMENT: ProjectSettings.bot.send_document,
+    ContentType.PHOTO: ProjectSettings.bot.send_photo,
+    ContentType.VOICE: ProjectSettings.bot.send_voice
 }
 
 

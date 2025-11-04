@@ -1,15 +1,19 @@
+import jwt.exceptions
 import openpyxl
 import re
-
-from openpyxl.styles import Alignment
-from typing import Any
-
-from loguru import logger
+import jwt
 import openpyxl.worksheet
 import openpyxl.worksheet.worksheet
+
+from fastapi.exceptions import HTTPException
+from datetime import datetime, timedelta
+from openpyxl.styles import Alignment
+from typing import Any
+from loguru import logger
 from sqlalchemy import BigInteger, String
 
 from ..models import Table, models_registrator
+from ..init_settings import ProjectSettings
 
 
 def map_columns_to_table_types(table: Table, data: dict[str, str]) -> dict[str, Any]:
@@ -179,3 +183,49 @@ def is_password_correct(
        or len(v_in_s_password) < v_in_i_max_lenght:
         return f"Длина пароля должна быть более {v_in_i_min_lenght} и менее {v_in_i_max_lenght} символов"
     return True
+
+
+def create_access_token(data: dict, expires_delta: timedelta | None = None):
+    to_encode = data.copy()
+    expire = datetime.now() + (expires_delta or timedelta(minutes=300))
+    to_encode.update({"exp": int(expire.timestamp())})
+    jwt_obj = jwt.JWT()
+    jwk_obj = jwt.jwk.OctetJWK(ProjectSettings.JWT_SECRET.encode())
+    return jwt_obj.encode(to_encode, jwk_obj, alg="HS256")
+
+
+def decode_access_token(token: str):
+    """
+    Дешифрует JWT токен, созданный функцией create_access_token
+    
+    Args:
+        token (str): JWT токен
+        
+    Returns:
+        dict: Полезная нагрузка токена
+        
+    Raises:
+        HTTPException: Если токен невалидный или просроченный
+    """
+    try:
+        # Декодируем токен с использованием того же секрета
+        jwt_obj = jwt.JWT()
+        jwk_obj = jwt.jwk.OctetJWK(ProjectSettings.JWT_SECRET.encode())
+        payload = jwt_obj.decode(token, jwk_obj, algorithms=["HS256"])
+        
+        # Проверяем expiration time
+        exp_timestamp = payload.get("exp")
+        if exp_timestamp is None:
+            raise jwt.exceptions.JWTException("Missing expiration time")
+            
+        # Проверяем не просрочен ли токен
+        exp_datetime = datetime.fromtimestamp(exp_timestamp)
+        if datetime.now() > exp_datetime:
+            raise jwt.exceptions.JWTException("Token expired")
+            
+        return payload
+        
+    except jwt.exceptions.JWTException as e:
+        raise HTTPException(status_code=401, detail=f"Invalid token: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=401, detail="Invalid token")

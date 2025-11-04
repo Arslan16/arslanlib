@@ -1,6 +1,6 @@
 from aiogram.types import Message
 
-from ...init_settings import bot
+from ...init_settings import ProjectSettings
 from ...custom_logger import (
     user,
     log_i_user_id,

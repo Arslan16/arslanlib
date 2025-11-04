@@ -56,3 +56,9 @@
 2. `model_registry.ModelRegistry` добавил функции `setup_fileds_translations` `setup_tables_translations` `setup_reverse_russian_field_names`
 3. В `models` стал регистрировать через `model_registrator` таблицы `t_logs` `t_disallowed_users`
 
+## 04.11.25 20:23
+
+1. Сделал `init_settings.ProjectSettings` классом-объектом и сделал в нет функцию `init` которая парсит `.env` файл или любой какой укажет программист
+2. Сделал авторизацию через `jwt-token`. Также в `.env` сделал необходимым указывать SECRET KEY для JWT.
+3. В `init_settings.ProjectSettings` сделал механизм опциональных значений
+

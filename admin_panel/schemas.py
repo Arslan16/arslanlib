@@ -73,14 +73,14 @@ class DeleteRowModel(BaseModel):
     id: int
 
 
-class RegistrationDataModel(BaseModel):
+class LoginDataModel(BaseModel):
     """
-    Модель данных для регистрации нового пользователя
+    Модель данных для входа
 
     Attributes:
         email (str): email пользователя
         password (str): пароль пользователя
     """
-    email: str
+    login: str
     password: str
 

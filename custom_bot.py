@@ -237,3 +237,8 @@ class CustomBot(Bot):
             )
         except Exception as exc:
             logger.error(exc)
+
+
+class EmptyBot(CustomBot):
+    def __init__(self, *args, **kwargs):
+        ...

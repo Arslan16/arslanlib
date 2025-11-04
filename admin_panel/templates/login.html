@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="stylesheet" type="text/css" href="{{ url_for('static', path='css/base.css') }}">
     <title>Admin Panel</title>
+    <script src="{{ url_for('static', path='js/login.js') }}"></script>
     </head>
     <body>
         <div class="stage">
             <div id="loginForm" class="card">
                 <br>
-                <label> Email
-                    <input>
+                <label> Логин
+                    <input id="loginInput">
                 </label>
                 <br>
                 <label> Пароль
-                    <input>
+                    <input id="passwordInput">
                 </label>
                 <br>
                 <div class="btn_container">
-                    <button class="btn">Войти</button>
-                    <h5><a href="./registration">Регистрация</a></h5>
+                    <button class="btn" onclick="login()">Войти</button>
                 </div>
             </div>
         </div>

@@ -19,7 +19,7 @@ from ...model_registry import models_registrator
 from ..utils import map_columns_to_table_types
 
 from ..config import TEMPLATES
-from ..dependencies import async_session_generator
+from ..dependencies import async_session_generator, get_current_user
 from ..schemas import (
     CreateRowGetModalModel,
     CreateRowModel,
@@ -31,7 +31,7 @@ from ..schemas import (
 from ..utils import save_data_to_excel
 
 
-admin_rt = APIRouter()
+admin_rt = APIRouter(dependencies=[Depends(get_current_user)])
 "Роутер отвечающий за обработку запросов для администратора"
 
 

@@ -2,7 +2,7 @@ import aiofiles
 from sqlalchemy import text
 from loguru import logger
 
-from .init_settings import bot_async_sessionmaker
+from .init_settings import ProjectSettings
 
 
 async def execute_sql_from_file(v_in_s_file_path: str):
@@ -27,7 +27,7 @@ async def execute_sql_from_file(v_in_s_file_path: str):
         sql_commands = [command.strip() for command in sql_commands if command.strip()]
 
         # Выполняем каждую команду поочередно
-        async with bot_async_sessionmaker() as session:  # Начинаем транзакцию
+        async with ProjectSettings.bot_async_sessionmaker() as session:  # Начинаем транзакцию
             for command in sql_commands:
                 if command:
                     await session.execute(text(command))  # Выполняем каждую команду

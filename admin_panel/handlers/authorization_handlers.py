@@ -1,6 +1,10 @@
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 
+from ...init_settings import ProjectSettings
 from ..config import TEMPLATES
+from ..schemas import LoginDataModel
+from ..utils import create_access_token
 
 
 authorization_rt = APIRouter()
@@ -21,3 +25,21 @@ async def login_get_handler(
         TemplateResponse: HTML-страница с полями ввода логина и пароля, для авторизации
     """
     return TEMPLATES.TemplateResponse(request, "login.html")
+
+
+@authorization_rt.post("/")
+async def login_post_hander(data: LoginDataModel):
+    if data.login == ProjectSettings.ADMIN_PANEL_LOGIN:
+        if data.password == ProjectSettings.ADMIN_PANEL_PASSWORD:
+            token = create_access_token({"sub": data.login})
+            response = JSONResponse({"message": "ok"})
+            response.set_cookie(
+                key="access_token",
+                value=token,
+                httponly=True,
+                max_age=30 * 60,
+                samesite="lax"
+            )
+            return response
+
+    return JSONResponse({"error": "Wrong login or Password"}, 401)
