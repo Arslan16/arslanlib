@@ -90,3 +90,7 @@
 
 1. Добавил класс `init_settings.AdminPanelProjectSettings` и перевел работу на нее в `admin_panel`
 2. Добавил вызова `setup_admin_panel_async_sessionmaker` в `admin_panel.init_settings.AdminPanelProjectSettings.init`
+
+## 06.11.25 02:44
+
+1. в `admin_panel.templates.index.html` добавил блок `custom_buttons` для возможности добавлять свои кнопки в проекте
