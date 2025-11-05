@@ -13,7 +13,7 @@ from loguru import logger
 from sqlalchemy import BigInteger, String
 
 from ..models import Table, models_registrator
-from ..init_settings import ProjectSettings
+from .init_settings import AdminPanelProjectSettings
 
 
 def map_columns_to_table_types(table: Table, data: dict[str, str]) -> dict[str, Any]:
@@ -190,7 +190,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     expire = datetime.now() + (expires_delta or timedelta(minutes=300))
     to_encode.update({"exp": int(expire.timestamp())})
     jwt_obj = jwt.JWT()
-    jwk_obj = jwt.jwk.OctetJWK(ProjectSettings.JWT_SECRET.encode())
+    jwk_obj = jwt.jwk.OctetJWK(AdminPanelProjectSettings.JWT_SECRET.encode())
     return jwt_obj.encode(to_encode, jwk_obj, alg="HS256")
 
 
@@ -210,7 +210,7 @@ def decode_access_token(token: str):
     try:
         # Декодируем токен с использованием того же секрета
         jwt_obj = jwt.JWT()
-        jwk_obj = jwt.jwk.OctetJWK(ProjectSettings.JWT_SECRET.encode())
+        jwk_obj = jwt.jwk.OctetJWK(AdminPanelProjectSettings.JWT_SECRET.encode())
         payload = jwt_obj.decode(token, jwk_obj, algorithms=["HS256"])
         
         # Проверяем expiration time

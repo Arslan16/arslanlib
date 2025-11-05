@@ -25,15 +25,11 @@ class ProjectSettings:
     HOST: str = None
     PORT: str = None
     SEND_REPORT: bool = None
-    ADMIN_PANEL_LOGIN: Optional[str]
-    ADMIN_PANEL_PASSWORD: Optional[str]
-    JWT_SECRET: Optional[str]
     bot: Optional[CustomBot] = EmptyBot()
     dispatcher: Optional[Dispatcher] = None
     ENGINE: AsyncEngine = None
     bot_async_sessionmaker: async_sessionmaker
     LOGGER_ASYNC_SESSIONMAKER: async_sessionmaker
-    ADMIN_PANEL_ASYNC_SESSION_MAKER: async_sessionmaker
 
     def __new__(cls, *args, **kwargs):
         if cls.__instance is None:
@@ -82,9 +78,7 @@ class ProjectSettings:
         cls.HOST = cls.load_var("HOST")
         cls.PORT = int(cls.load_var("PORT"))
         cls.SEND_REPORT = True
-        cls.ADMIN_PANEL_LOGIN = cls.load_var("ADMIN_PANEL_LOGIN", True)
-        cls.ADMIN_PANEL_PASSWORD = cls.load_var("ADMIN_PANEL_PASSWORD", True)
-        cls.JWT_SECRET = cls.load_var("JWT_SECRET", True)
+
 
     @classmethod
     def load_var(cls, v_in_s_key: str, v_in_bool_optional: bool = False):
@@ -100,7 +94,3 @@ class ProjectSettings:
     @classmethod
     def set_send_report(cls, v_in_send_report: bool):
         cls.SEND_REPORT = v_in_send_report
-
-    @classmethod
-    def setup_admin_panel_async_sessionmaker(cls):
-        cls.ADMIN_PANEL_ASYNC_SESSION_MAKER = async_sessionmaker(cls.ENGINE)

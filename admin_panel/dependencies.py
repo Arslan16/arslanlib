@@ -8,13 +8,13 @@ from typing import Any
 
 import jwt.exceptions
 
-from ..init_settings import ProjectSettings
+from .init_settings import AdminPanelProjectSettings
 from .utils import decode_access_token
 
 
 async def async_session_generator() -> AsyncGenerator[Any, Any]:
     "Генератор сессии с базой данных. Одна сессия на 1 запрос"
-    async with ProjectSettings.ADMIN_PANEL_ASYNC_SESSION_MAKER() as session:
+    async with AdminPanelProjectSettings.ADMIN_PANEL_ASYNC_SESSION_MAKER() as session:
         yield session
 
 
