@@ -82,6 +82,7 @@ p {margin:0 0 16px 0; color:#344054}
     cursor:pointer;
     font-size:14px;
     text-align: center;
+    width: inherit;
 }
 
 .muted {
