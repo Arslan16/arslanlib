@@ -13,15 +13,18 @@
 2. Добавлен `__init__.py` в `templates`
 3. В корневой `__init__.py` добавлен импорт из всех файлов
 
+
 ## 25.10.25 22:03
 
 1. Добавление debug middleware перенесено перед другими мидлварями
 2. Исправил логическую ошибку в `__main__` с путаницей `bot.settings` и `bot_settings`
 3. Исправил подключение DebugMiddleware - стал подключать к update
 
+
 ## 25.10.25 22:35
 
 1. Из таблицы `t_logs` удалена колонка `i_user_id`, так как данные дублируются в `json_data`
+
 
 ## 26.10.25 21:22
 
@@ -30,4 +33,38 @@
 
 
 ## 28.10.25 16:07
+
 1. в `custom_logger.debug_update` убрал `if` на фильтр события и добавил `try: except:`
+
+
+## 29.10.25 19:38
+
+1. Добавил метод `from_dict` для `models.ConvertedModelData` который позволяет формировать экземпляр класса из словаря
+
+
+## 02.11.25 01:17
+
+1. По приколу добавил новую админ панель, но нужно много доработок и адаптации
+2. Добавил модули для работы с битрикс и prodamus в `extensions` 
+
+Ничего не тестировал
+
+
+## 02.11.25 02:22
+
+1. Смог внедрить админ панель, но не сильно тестировал. Проблемы есть с root_path. почему то работает без него
+2. `model_registry.ModelRegistry` добавил функции `setup_fileds_translations` `setup_tables_translations` `setup_reverse_russian_field_names`
+3. В `models` стал регистрировать через `model_registrator` таблицы `t_logs` `t_disallowed_users`
+
+## 04.11.25 20:23
+
+1. Сделал `init_settings.ProjectSettings` классом-объектом и сделал в нет функцию `init` которая парсит `.env` файл или любой какой укажет программист
+2. Сделал авторизацию через `jwt-token`. Также в `.env` сделал необходимым указывать SECRET KEY для JWT.
+3. В `init_settings.ProjectSettings` сделал механизм опциональных значений
+
+## 05.11.25 02:02
+
+1. Добавил к админ панели пагинацию и выбор страницы
+2. К `init_settings.ProjectSettings` добавил метод `setup_admin_panel_async_sessionmaker` который отрабатывает в `setup_admin_panel`
+3. К `init_settings.ProjectSettings` добавил `LOGGER_ASYNC_SESSIONMAKER`
+4. В `admin_panel.dependencies.get_current_user` сделал redirect на страницу входа при ошибке `jwt`

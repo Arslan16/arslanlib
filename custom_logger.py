@@ -10,21 +10,14 @@ from aiogram import Dispatcher
 from aiogram.types import Message, CallbackQuery, Update
 from aiogram.fsm.storage.base import StorageKey
 from loguru import logger
-from sqlalchemy.ext.asyncio import async_sessionmaker
 
 # Internal :
 from .models import LogTable
-from .init_settings import (
-    bot,
-    dispatcher,
-    project_settings,
-    ENGINE
-)
+from .init_settings import ProjectSettings
 
 
 LOG_TIME_FORMAT = "%H:%M:%S %d.%m.%Y"
 STANDART_DATETIME_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
-LOGGER_ASYNC_SESSIONMAKER = async_sessionmaker(ENGINE)
 
 log_i_user_id = "i_user_id"
 user = "user"
@@ -86,7 +79,7 @@ async def save_to_t_log(
             s_type = str(v_in_type),
             dt_dateupd = datetime.now()
         )
-        async with LOGGER_ASYNC_SESSIONMAKER() as session, session.begin():
+        async with ProjectSettings.LOGGER_ASYNC_SESSIONMAKER() as session, session.begin():
             session.add(incoming_data)
             await session.commit()
                 #logger.info(successful_save(Log))
@@ -122,7 +115,7 @@ async def write_log_info(
 async def write_log_error(
     v_in_error: Exception | str,
     v_in_dict_log_data: dict={},
-    v_in_bool_send_bug_report=project_settings.SEND_REPORT
+    v_in_bool_send_bug_report=ProjectSettings.SEND_REPORT
 ):
     if isinstance(v_in_error, Exception):
         tb: TracebackException = TracebackException.from_exception(v_in_error)
@@ -162,10 +155,10 @@ async def write_log_error(
             "ERROR"
         )
     try:
-        if isinstance(bot.settings.i_bug_report_chat, int)\
+        if isinstance(ProjectSettings.bot.settings.i_bug_report_chat, int)\
         and v_in_bool_send_bug_report is True:
-            await bot.send_message(
-                bot.settings.i_bug_report_chat,
+            await ProjectSettings.bot.send_message(
+                ProjectSettings.bot.settings.i_bug_report_chat,
                 f"{s_file_name}:{i_line_num} {s_function_name} {v_in_error}",
                 save_message=False
             )
@@ -261,7 +254,7 @@ async def get_user_state(
         user_id = update.callback_query.from_user.id
     else:
         return None
-    key = StorageKey(bot_id=bot.settings.id, chat_id=chat_id, user_id=user_id)
+    key = StorageKey(bot_id=ProjectSettings.bot.settings.id, chat_id=chat_id, user_id=user_id)
     return await dispatcher.storage.get_state(key)
 
 
@@ -280,7 +273,7 @@ async def debug_update(
     v_in_update: Update
 ):
     try:
-        state = await get_user_state(v_in_update, dispatcher)
+        state = await get_user_state(v_in_update, ProjectSettings.dispatcher)
 
         logger.debug(
             f"\n{'-'*50}\n"

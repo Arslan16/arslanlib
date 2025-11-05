@@ -1,0 +1,189 @@
+:root{
+    --bg: #f4f5f6;
+    --card-bg: #ffffff;
+    --card-radius: 18px;
+    --card-max-width: 50vh;
+    --card-max-height: 20vh;
+    --gap: 24px;
+    --shadow: 0 10px 30px rgba(12,12,12,0.08);
+    --accent: #2563eb;
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+}
+
+html,body{
+    height:100%;
+    margin:0;
+    font-family:var(--font-sans);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    color:#0b1220;
+}
+
+/* Центрируем карточку по вертикали и горизонтали */
+.stage {
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 20px;
+    box-sizing:border-box;
+}
+
+.category {
+    width:100%;
+    max-width:var(--card-max-width);
+    background:var(--card-bg);
+    border-radius:var(--card-radius);
+    padding:32px;
+    box-shadow:var(--shadow);
+    box-sizing:border-box;
+    border:1px solid rgba(12,12,12,0.03);
+    margin-bottom: 3vh;
+}
+
+.card {
+    width:100%;
+    overflow-x: scroll;
+    overflow-y: scroll;
+    max-width:var(--card-max-width);
+    min-height: var(--card-max-height);
+    background:var(--card-bg);
+    border-radius:var(--card-radius);
+    padding:32px;
+    box-shadow:var(--shadow);
+    box-sizing:border-box;
+    border:1px solid rgba(12,12,12,0.03);
+    margin-bottom: 3vh;
+}
+
+h1 {
+    margin:0 0 8px 0;
+    font-size:20px;
+    font-weight:600;
+    letter-spacing: -0.2px;
+}
+
+p {margin:0 0 16px 0; color:#344054}
+
+.controls {
+    display:flex;
+    gap:12px;
+    margin-top:8px;
+}
+
+.btn {
+    padding:8px 14px;
+    border-radius:10px;
+    border:0;
+    background:var(--accent);
+    color:white;
+    font-weight:600;
+    cursor:pointer;
+    font-size:14px;
+    text-align: center;
+}
+
+.muted {
+    padding:8px 14px;
+    border-radius:10px;
+    border:1px solid rgba(12,12,12,0.06);
+    background:transparent;
+    color:#0b1220;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.inline {
+    display: flex;
+    gap: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #344054;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid rgba(12,12,12,0.08);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: #0b1220;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    transition: border 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:hover,
+textarea:hover {
+    border-color: rgba(12,12,12,0.2);
+}
+
+input:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+}
+
+.btn_container, .btn_container button {
+    margin: auto;
+    width: 100%;
+    text-align: center;
+}
+
+.selector-container {
+    margin-bottom: 1vh;
+}
+
+select {
+    width: 50%;
+    padding: 1vh 1vh;
+    border: 1px solid rgba(12, 12, 12, 0.08);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: #0b1220;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), 
+                      linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+    background-position: calc(100% - 20px) calc(1em + 2px), calc(100% - 15px) calc(1em + 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    transition: border 0.2s ease, box-shadow 0.2s ease, background-position 0.2s ease;
+    cursor: pointer;
+}
+
+/* Hover — лёгкий акцент */
+select:hover {
+    border-color: rgba(12, 12, 12, 0.2);
+}
+
+/* Focus — как у input/textarea */
+select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    background-position: calc(100% - 15px) calc(1em + 2px), calc(100% - 10px) calc(1em + 2px);
+}
+
+/* Для disabled-состояния */
+select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

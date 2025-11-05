@@ -1,5 +1,6 @@
 import sqlparse
 import inspect
+import re
 
 from datetime import datetime, date
 
@@ -9,6 +10,7 @@ from typing import Any
 from loguru import logger
 
 from .model_bases import Table
+from .model_registry import models_registrator
 
 
 def debug_compile_sql_queries(v_in_query) -> None:
@@ -72,7 +74,22 @@ class ConvertedModelData:
     def __str__(self) -> str:
         return f"{self.__dict__!r}"
 
+    @classmethod
+    def from_dict(cls, v_in_dict: dict):
+        obj = cls.__new__(cls)
+        ISO_DT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$")
+        ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+        for k, v in v_in_dict.items():
+            if isinstance(v, str):
+                if ISO_DT_RE.match(v):
+                    v = datetime.fromisoformat(v)
+                elif ISO_DATE_RE.match(v):
+                    v = date.fromisoformat(v)
+            setattr(obj, k, v)
+        return obj
 
+
+@models_registrator.register
 class LogTable(Table):
     __tablename__ = "t_logs"
 
@@ -85,6 +102,7 @@ class LogTable(Table):
     dt_dateupd = Column(DateTime, default=datetime.now)
 
 
+@models_registrator.register
 class DisallowedUserTable(Table):
     __tablename__ = "t_disallowed_users"
 
@@ -93,3 +111,28 @@ class DisallowedUserTable(Table):
     s_username = Column(String)
     dt_dateupd = Column(DateTime, default=datetime.now)
 
+tables: dict[str, Table] = {
+
+}
+"Словарь, который под именем таблицы __tablename__ содержит ссылку на ее класс"
+
+models_registrator.setup_fileds_translations({
+    "id": "ИД",
+    "s_msg": "Сообщение",
+    "s_module": "Модуль",
+    "s_function": "Функция",
+    "json_data": "Данные",
+    "s_type": "Тип",
+    "dt_dateupd": "Дата обновления",
+    "i_user_id": "ИД пользователя",
+    "s_username": "Юзернейм"
+})
+"Русские названия полей таблиц. Ключ - оригинальное название столбца. Значение - перевод на русский"
+
+models_registrator.setup_tables_translations({
+    "Логи": LogTable.__tablename__,
+    "Заблокированные": DisallowedUserTable.__tablename__
+})
+"Определяет набор доступных таблиц на админ панели а также их перевод на русский. `Перевод : __tablename__`"
+
+models_registrator.setup_reverse_russian_field_names()

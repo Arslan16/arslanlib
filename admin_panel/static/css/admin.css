@@ -1,0 +1,72 @@
+#tablesList h3 {
+    margin: auto;
+    text-align: center;
+}
+
+.table {
+    min-width: 150vh;
+    min-height: 50vh;
+}
+
+ul {
+    padding: 0%;
+}
+
+ul li {
+    width: 15vh;
+    height: 3vh;
+    margin: 1vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+#tablePlaceHolder {
+    display: flex;
+    flex-direction: column;
+    min-height: 80vh;
+    max-height: 80vh;
+    padding-bottom: 1vh;
+    border: 1px solid #ccc;
+}
+
+/* Оборачиваем таблицу в отдельный контейнер */
+.table-scroll-container {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+
+#tablePlaceHolder table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+#tablePlaceHolder table th, 
+#tablePlaceHolder table td {
+    text-align: center;
+    padding: 8px;
+    border: 1px solid #ccc;
+    white-space: nowrap;
+}
+
+#tablePlaceHolder thead th {
+    position: sticky;
+    top: 0;
+    background-color: #fff;
+    z-index: 1;
+    border: 1px solid black;
+}
+
+#tableButtonsBar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1vh;
+    padding: 1vh;
+    margin-top: auto; /* <-- это важно, прижимает к низу контейнера */
+    background-color: #fff;
+    border-top: 1px solid #ccc;
+}
