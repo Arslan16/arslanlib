@@ -18,7 +18,7 @@ from ...utils import private_chat
 
 from .states import MoneyOutputState
 from .database_utils import get_client_balance, update_client_balance
-from .keyboards import get_back_to_profile_keyboard, get_cancel_money_output_keyboard
+from .keyboards import get_back_to_profile_keyboard, get_cancel_money_output_keyboard, get_choose_money_output_keyboard
 from .source import REFERAL_TEXTS, approve_money_output_key
 from .message_utils import send_money_output_request_to_admin
 
@@ -38,16 +38,16 @@ async def get_money_btn_handler(
     i_balance = await get_client_balance(callback.from_user.id, session)
     if i_balance > 0:
         # Старый код который запрашивал способ вывода
-        #s_choose_output_type = await get_message_value(REFERAL_TEXTS.CHOOSE_OUTPUT_TYPE, session)
-        # await ProjectSettings.bot.send_message(
-        #     chat_id=callback.from_user.id,
-        #     text=s_choose_output_type,
-        #     reply_markup=get_choose_money_output_keyboard()
-        # )
+        s_choose_output_type = await get_message_value(REFERAL_TEXTS.CHOOSE_OUTPUT_TYPE, session)
+        await ProjectSettings.bot.send_message(
+            chat_id=callback.from_user.id,
+            text=s_choose_output_type,
+            reply_markup=get_choose_money_output_keyboard()
+        )
 
-        # Новый код который по умолчанию подразумевает вывод в XTR
-        await state.set_state(MoneyOutputState.get_payments)
-        await ProjectSettings.bot.send_message(callback.from_user.id, "Укажите сумму:")
+        # # Новый код который по умолчанию подразумевает вывод в XTR
+        # await state.set_state(MoneyOutputState.get_payments)
+        # await ProjectSettings.bot.send_message(callback.from_user.id, "Укажите сумму:")
         await send_message_to_admin("Пользователь нажал кнопку 'Получить выплаты'. Предложено ввести метод", callback)
         await write_log_info(
             "Пользователь нажал 'Получить выплаты'. Предложено ввести метод",
@@ -69,23 +69,23 @@ async def get_money_btn_handler(
         await ProjectSettings.bot.send_message(callback.from_user.id, s_balance_zero, reply_markup=get_back_to_profile_keyboard())
 
 
-# @money_output_rt.callback_query(MoneyOutputState.choose_money_output_type, F.data.contains("output_type"))
-# async def output_type_btn_handler(callback: CallbackQuery, state: FSMContext):
-#     await ProjectSettings.bot.delete_previous_messages(callback.from_user.id)
-#     await state.set_state(MoneyOutputState.get_payments)
-#     money_output_type = callback.data.replace("output_type_", "")
-#     money_output_for_admin = "На карту" if money_output_type == "cash" else "В счет договора"
-#     await write_log_info(
-#         "Пользователь выбрал метод",
-#         {
-#             log_i_user_id : callback.from_user.id,
-#             user: standart_user_arguments(callback),
-#             "money_output_type": money_output_for_admin
-#         }
-#     )
-#     await state.update_data(money_output_for_admin=money_output_for_admin)
-#     await ProjectSettings.bot.send_message(callback.from_user.id, "Укажите сумму:")
-#     await send_message_to_admin(f"Пользователь выбрал способ вывода - {money_output_for_admin}", callback)
+@money_output_rt.callback_query(MoneyOutputState.choose_money_output_type, F.data.contains("output_type"))
+async def output_type_btn_handler(callback: CallbackQuery, state: FSMContext):
+    await ProjectSettings.bot.delete_previous_messages(callback.from_user.id)
+    await state.set_state(MoneyOutputState.get_payments)
+    money_output_type = callback.data.replace("output_type_", "")
+    money_output_for_admin = "На карту" if money_output_type == "cash" else "В счет договора"
+    await write_log_info(
+        "Пользователь выбрал метод",
+        {
+            log_i_user_id : callback.from_user.id,
+            user: standart_user_arguments(callback),
+            "money_output_type": money_output_for_admin
+        }
+    )
+    await state.update_data(money_output_for_admin=money_output_for_admin)
+    await ProjectSettings.bot.send_message(callback.from_user.id, "Укажите сумму:")
+    await send_message_to_admin(f"Пользователь выбрал способ вывода - {money_output_for_admin}", callback)
 
 
 @money_output_rt.message(private_chat, MoneyOutputState.get_payments, F.text)
