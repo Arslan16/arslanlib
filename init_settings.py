@@ -5,7 +5,7 @@ from aiogram import Dispatcher
 from aiogram.fsm.storage.redis import RedisStorage
 from sqlalchemy import URL
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncEngine
-from dotenv import load_dotenv, get_key as gk
+from dotenv import load_dotenv, get_key as gk, dotenv_values
 from redis.asyncio.client import Redis
 
 from .custom_bot import CustomBot, EmptyBot
@@ -72,6 +72,7 @@ class ProjectSettings:
 
     @classmethod
     def load_project_settings(cls):
+        cls.env = dotenv_values(cls._dotenv_file)
         cls.BOT_TOKEN = cls.load_var("BOT_TOKEN", True)
         cls.DATABASE_MANAGMENT_SYSTEM = cls.load_var("DATABASE_MANAGEMENT_SYSTEM")
         cls.DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER = cls.load_var("DATABASE_MANAGEMENT_SYSTEM_ASYNC_DRIVER")
