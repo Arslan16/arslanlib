@@ -37,6 +37,7 @@ class AdminPanelProjectSettings(ProjectSettings):
         cls.ADMIN_PANEL_LOGIN = cls.load_var("ADMIN_PANEL_LOGIN", True)
         cls.ADMIN_PANEL_PASSWORD = cls.load_var("ADMIN_PANEL_PASSWORD", True)
         cls.JWT_SECRET = cls.load_var("JWT_SECRET", True)
+        cls.setup_admin_panel_async_sessionmaker()
 
     @classmethod
     def load_var(cls, v_in_s_key: str, v_in_bool_optional: bool = False):

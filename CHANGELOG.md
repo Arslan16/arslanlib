@@ -88,5 +88,5 @@
 
 ## 06.11.25 01:11
 
-1. Добавил класс `init_settings.AdminPanelSettings` и перевел работу на нее в `admin_panel`
-
+1. Добавил класс `init_settings.AdminPanelProjectSettings` и перевел работу на нее в `admin_panel`
+2. Добавил вызова `setup_admin_panel_async_sessionmaker` в `admin_panel.init_settings.AdminPanelProjectSettings.init`
