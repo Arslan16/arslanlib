@@ -68,3 +68,7 @@
 2. К `init_settings.ProjectSettings` добавил метод `setup_admin_panel_async_sessionmaker` который отрабатывает в `setup_admin_panel`
 3. К `init_settings.ProjectSettings` добавил `LOGGER_ASYNC_SESSIONMAKER`
 4. В `admin_panel.dependencies.get_current_user` сделал redirect на страницу входа при ошибке `jwt`
+
+## 05.11.25 22:14
+
+1. В `admin_commands.unknown_private_message_handler` добавил `try` `except` на отправку сообщения пользователю от админа и в `except` ответ админу об ошибке

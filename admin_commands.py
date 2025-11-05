@@ -37,7 +37,7 @@ from .database_utils import (
     save_to_t_disallowed_users,
     remove_user_from_disallowed_user
 )
-from .message_utils import send_newsletter
+from .message_utils import send_newsletter, send_plain_text_to_admin
 from .model_registry import models_registrator
 from .source import dict_russian_content_types
 
@@ -597,8 +597,15 @@ async def unknown_private_message_handler(message: Message, state: FSMContext):
         end_id = message.reply_to_message.text.find('\n')
         user_id = message.reply_to_message.text[3:end_id]
         txt_to_user = "Сообщение от администратора:\n\n" + message.text
-        await ProjectSettings.bot.send_message(chat_id=user_id, text=txt_to_user)
-        await ProjectSettings.bot.send_message(message.from_user.id, f"Доставлено {user_id}")
+        try:
+            await ProjectSettings.bot.send_message(chat_id=user_id, text=txt_to_user)
+            await ProjectSettings.bot.send_message(message.from_user.id, f"Доставлено {user_id}")
+        except Exception as exc:
+            await send_plain_text_to_admin(
+                f"id:{user_id}\n\n"
+                f"{str(exc).replace('Telegram server says - Forbidden: bot was blocked by the user', 'Пользователь заблокировал бота!'
+                ).replace('Telegram server says - Bad Request: chat not found', 'Пользователь с таким id не найден! ')}"
+            )
     elif message.forward_from_chat:
         logger.info(
             f"Сообщение переслано от пользователя {message.from_user.id}"
