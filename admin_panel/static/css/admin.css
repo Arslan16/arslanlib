@@ -50,6 +50,8 @@ ul li {
     padding: 8px;
     border: 1px solid #ccc;
     white-space: nowrap;
+    max-width: 5vh;
+    overflow: hidden;
 }
 
 #tablePlaceHolder thead th {

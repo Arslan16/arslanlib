@@ -1,6 +1,6 @@
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from ...init_settings import bot
+from ...init_settings import ProjectSettings
 from ...model_registry import models_registrator
 from ...custom_logger import write_log_error, log_i_user_id
 
@@ -8,7 +8,7 @@ from ...custom_logger import write_log_error, log_i_user_id
 def generate_referal_link(
     v_in_i_user_id: int
 ) -> str:
-    return f"https://t.me/{bot.info.username}?start={v_in_i_user_id}"
+    return f"https://t.me/{ProjectSettings.bot.info.username}?start={v_in_i_user_id}"
 
 
 async def get_count_referals(

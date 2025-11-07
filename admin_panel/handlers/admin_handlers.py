@@ -102,9 +102,10 @@ async def get_table_data(
             pages_total = 1
         if total <= 1:
             pages_total = 1
+        i_offset: int = data.page * data.per_page - data.per_page - 1
         rows: list[dict[str, Any]] = await get_rows_in_range(
             v_in_table=table,
-            v_in_i_start_row=data.page * data.per_page - data.per_page + 1,
+            v_in_i_start_row=i_offset if i_offset > 0 else 0,
             v_in_i_per_page=data.per_page,
             v_in_session=session,
         )
@@ -210,9 +211,9 @@ async def save_row_post_handler(
         )
 
         update_res: bool | str = await update_row(
-            v_in_row_id=data.id,
+            v_in_i_row_id=data.id,
             v_in_table=table,
-            v_in_data=normalized_data,
+            v_in_dict_data=normalized_data,
             v_in_session=session
         )
         if update_res is True:

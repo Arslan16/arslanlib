@@ -93,4 +93,14 @@
 
 ## 06.11.25 02:44
 
-1. в `admin_panel.templates.index.html` добавил блок `custom_buttons` для возможности добавлять свои кнопки в проекте
+1. В `admin_panel.templates.index.html` добавил блок `custom_buttons` для возможности добавлять свои кнопки в проекте
+
+## 08.11.25 01:52
+
+1. В `extensions.bitrix.lead` добавил поле `CATEGORY_ID` в curl и в анотацию
+2. В `templates.referal_bot.__init__.py` дописал импорты из `handlers` `states` и `utils`
+3. В `model_bases.BotMessageTableBase` установил `default=1` в `i_order_number`
+4. В `admin_panel.handlers.admin_handlers.get_table_data` подправил вычисление `i_offset` чтобы выдавал результат на 1 меньше начала счета
+5. В `admin_panel.handlers.admin_handlers.save_row_post_handler` поправил `keyword argument` для `update_row`
+6. В `admin_panel/static/css/admin.css` установил для `th` `td` фиксированный размер и `overflow: hidden`
+

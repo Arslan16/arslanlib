@@ -12,6 +12,7 @@ async def send_data_to_bitrix(
     v_in_s_webhook_url: str,
     v_in_s_source_id: str,
     v_in_s_agent_info_field_id: str,
+    v_in_s_category_id: int,
     dict_referal_data: dict[str, str],
     dict_sponsor_data:dict={},
     TITLE="FROMTG"
@@ -20,7 +21,7 @@ async def send_data_to_bitrix(
         s_name = dict_referal_data.get('s_name')
         s_name = s_name.replace('\n', '').replace('\r', '').replace('\t', '') if s_name else ''
 
-        s_gb_name = dict_referal_data.get('s_gb_name')
+        s_gb_name = dict_referal_data.get('s_gb_name', '')
         s_gb_name = s_gb_name.replace('\n', '').replace('\r', '').replace('\t', '') if s_gb_name else ''
 
         s_phone_number = dict_referal_data.get('s_phone_number')
@@ -46,6 +47,7 @@ async def send_data_to_bitrix(
             "ASSIGNED_BY_ID": 1,
             "CURRENCY_ID": "RUB",
             "SOURCE_ID": "{v_in_s_source_id}",
+            "CATEGORY_ID": {v_in_s_category_id},
             "OPPORTUNITY": 0,
             "PHONE": [{{ "VALUE": "{s_phone_number}", "VALUE_TYPE": "WORK" }}],
             "EMAIL": [{{ "VALUE": "{s_email}", "VALUE_TYPE": "WORK" }}],

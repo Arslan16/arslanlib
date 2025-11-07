@@ -10,7 +10,16 @@ from datetime import datetime, timedelta
 from openpyxl.styles import Alignment
 from typing import Any
 from loguru import logger
-from sqlalchemy import BigInteger, String
+from sqlalchemy import (
+    BigInteger,
+    SmallInteger,
+    String,
+    Float,
+    Integer,
+    DateTime,
+    Boolean,
+    ARRAY
+)
 
 from ..models import Table, models_registrator
 from .init_settings import AdminPanelProjectSettings
@@ -41,14 +50,34 @@ def map_columns_to_table_types(table: Table, data: dict[str, str]) -> dict[str, 
 
         for column in table.__table__.columns:
             if data.get(column.name):
-                if data[column.name] in ("", None):
+                if str(data[column.name]).lower() in ("", "null", "none"):
                     clear_result[column.name] = None
                 elif isinstance(column.type, String):
                     clear_result[column.name] = str(data[column.name])
-                elif isinstance(column.type, BigInteger):
+                elif isinstance(column.type, (BigInteger, Integer, SmallInteger)):
                     clear_result[column.name] = int(data[column.name])
-                else:
-                    clear_result[column.name] = data[column.name]
+                elif isinstance(column.type, Float):
+                    clear_result[column.name] = float(data[column.name])
+                elif isinstance(column.type, DateTime):
+                    if '-' in data[column.name]:
+                        clear_result[column.name] = datetime.strptime(data[column.name], '%Y-%m-%d %H:%M:%S.%f')
+                    else:
+                        clear_result[column.name] = datetime.strptime(data[column.name], '%d.%m.%Y %H:%M:%S.%f')
+                elif isinstance(column.type, Boolean):
+                    if data[column.name] == "True":
+                        clear_result[column.name] = True
+                    elif data[column.name] == "False":
+                        clear_result[column.name] = False
+                    else:
+                        raise ValueError(f"Значение в столбце {column.name} должно быть либо 'True' либо 'False'")
+                elif isinstance(column.type, ARRAY) and isinstance(column.type.item_type, BigInteger):
+                    # Если value уже список (например, из JSON), просто приводим каждый элемент
+                    if isinstance(data[column.name], (list, tuple)):
+                        clear_result[column.name] = [int(v) for v in data[column.name]]
+                    else:
+                        # Если пришла строка вида "1234,5678" или "{1234,5678}", убираем фигурные скобки и разбиваем по запятой
+                        s = data[column.name].strip('{}').strip('[]')
+                        clear_result[column.name] = [int(elem) for elem in s.split(',') if elem != '']
                 # можно добавить и остальные проверки на тип столбца и соответственное приведение к типу
                 # Используются только BigInteger и String т.к. только они представлены в текущих таблицах бд
         return clear_result
