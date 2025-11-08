@@ -68,3 +68,39 @@
 2. К `init_settings.ProjectSettings` добавил метод `setup_admin_panel_async_sessionmaker` который отрабатывает в `setup_admin_panel`
 3. К `init_settings.ProjectSettings` добавил `LOGGER_ASYNC_SESSIONMAKER`
 4. В `admin_panel.dependencies.get_current_user` сделал redirect на страницу входа при ошибке `jwt`
+
+## 05.11.25 22:14
+
+1. В `admin_commands.unknown_private_message_handler` добавил `try` `except` на отправку сообщения пользователю от админа и в `except` ответ админу об ошибке
+
+## 05.11.25 23:26
+
+1. Разделил bitrix модуль на стили deal_contact и lead + добавил bitrixurl_manager
+
+## 05.11.25 23:38
+
+1. Добавил переменную `env` для доступа к переменным окружения в `ProjectSettings`
+2. Вернул в шаблон реферал бота выбор способа вывода
+
+## 06.11.25 00:37
+
+1. Добавил стилю класса `btn` свойство `width: inherit` для одинакового растягивания
+
+## 06.11.25 01:11
+
+1. Добавил класс `init_settings.AdminPanelProjectSettings` и перевел работу на нее в `admin_panel`
+2. Добавил вызова `setup_admin_panel_async_sessionmaker` в `admin_panel.init_settings.AdminPanelProjectSettings.init`
+
+## 06.11.25 02:44
+
+1. В `admin_panel.templates.index.html` добавил блок `custom_buttons` для возможности добавлять свои кнопки в проекте
+
+## 08.11.25 01:52
+
+1. В `extensions.bitrix.lead` добавил поле `CATEGORY_ID` в curl и в анотацию
+2. В `templates.referal_bot.__init__.py` дописал импорты из `handlers` `states` и `utils`
+3. В `model_bases.BotMessageTableBase` установил `default=1` в `i_order_number`
+4. В `admin_panel.handlers.admin_handlers.get_table_data` подправил вычисление `i_offset` чтобы выдавал результат на 1 меньше начала счета
+5. В `admin_panel.handlers.admin_handlers.save_row_post_handler` поправил `keyword argument` для `update_row`
+6. В `admin_panel/static/css/admin.css` установил для `th` `td` фиксированный размер и `overflow: hidden`
+

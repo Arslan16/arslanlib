@@ -65,7 +65,7 @@ class BotMessageTableBase(Table):
     __abstract__ = True
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    i_order_number = Column(SmallInteger)
+    i_order_number = Column(SmallInteger, default=1)
     s_name = Column(String)
     s_value = Column(String)
     s_description = Column(String)

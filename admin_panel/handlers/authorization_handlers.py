@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from ...init_settings import ProjectSettings
 from ..config import TEMPLATES
 from ..schemas import LoginDataModel
 from ..utils import create_access_token
+from ..init_settings import AdminPanelProjectSettings
 
 
 authorization_rt = APIRouter()
@@ -29,8 +29,8 @@ async def login_get_handler(
 
 @authorization_rt.post("/")
 async def login_post_hander(data: LoginDataModel):
-    if data.login == ProjectSettings.ADMIN_PANEL_LOGIN:
-        if data.password == ProjectSettings.ADMIN_PANEL_PASSWORD:
+    if data.login == AdminPanelProjectSettings.ADMIN_PANEL_LOGIN:
+        if data.password == AdminPanelProjectSettings.ADMIN_PANEL_PASSWORD:
             token = create_access_token({"sub": data.login})
             response = JSONResponse({"message": "ok"})
             response.set_cookie(

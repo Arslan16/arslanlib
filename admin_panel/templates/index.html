@@ -29,6 +29,8 @@
                     {% for table in tables.keys() %}
                         <li><button class="btn" onclick="fillTable('{{ tables[table] }}')">{{ table }}</button></li>
                     {% endfor %}
+                    <hr>
+                    {% block custom_buttons %}{% endblock %}
                 </ul>
             </div>
             <div class="table card" id="tablePlaceHolder"></div>
