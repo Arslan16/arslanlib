@@ -104,3 +104,8 @@
 5. В `admin_panel.handlers.admin_handlers.save_row_post_handler` поправил `keyword argument` для `update_row`
 6. В `admin_panel/static/css/admin.css` установил для `th` `td` фиксированный размер и `overflow: hidden`
 
+## 09.11.25 23:58
+
+1. в `utils` добавил функцию-алиас `datetime_now`
+2. в `extensions.bitrix.lead` добавил функцию `update_field_in_bitrix`
+

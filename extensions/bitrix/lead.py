@@ -4,7 +4,7 @@ import json
 
 from ...message_utils import send_plain_text_to_admin
 
-from ...custom_logger import write_log_error, write_log_info
+from ...custom_logger import write_log_error, write_log_info, logger
 
 
 # Send data to bitrix url:
@@ -177,21 +177,69 @@ async def update_leadcard_in_bitrix(
         )
 
 
-def get_leadcard_data(
-    v_in_leadcard_id: int,
-    v_in_s_webhook_url: str    
-) -> dict:
-    curl_command = f"""curl -v -X POST -H "Content-type: application/json" -d '{{
-            "id": "{v_in_leadcard_id}",
+async def update_field_in_bitrix(
+    v_in_s_webhook_url: str,
+    v_in_s_field_id: str,
+    v_in_s_value: str
+):
+    try:
+        curl_command = f"""curl -v -X POST -H "Content-type: application/json" -d '{{
+            "fields": {{
+              "{v_in_s_field_id}": "{v_in_s_value}"
+            }},
             "params": {{
               "REGISTER_SONET_EVENT": "Y"
             }}
           }}' '{v_in_s_webhook_url}'"""
-        
-    response = subprocess.check_output(curl_command, shell=True)
-    response_json = json.loads(response)
-    dict_leadcard = dict(response_json.get("result"))
-    return dict_leadcard
+        await write_log_info(
+            f"Сформированный curl",
+            {
+                "data": {
+                    "webhook_url": v_in_s_webhook_url
+                },
+                "curl": curl_command
+            }
+        )
+
+        response = subprocess.check_output(curl_command, shell=True)
+        response_json = json.loads(response)
+        await write_log_info(
+            "Ответ от bitrix",
+            {
+                "bitrix_response": dict(response_json),
+                "webhook_url": v_in_s_webhook_url
+            }
+        )
+    except Exception as exc:
+        await write_log_error(
+            exc,
+            {
+                "webhook_url": v_in_s_webhook_url,
+                "field_id": v_in_s_field_id,
+                "value": v_in_s_value
+            }
+        )
+
+
+def get_leadcard_data(
+    v_in_leadcard_id: int,
+    v_in_s_webhook_url: str    
+) -> dict:
+    try:
+        curl_command = f"""curl -v -X POST -H "Content-type: application/json" -d '{{
+                "id": "{v_in_leadcard_id}",
+                "params": {{
+                "REGISTER_SONET_EVENT": "Y"
+                }}
+            }}' '{v_in_s_webhook_url}'"""
+            
+        response = subprocess.check_output(curl_command, shell=True)
+        response_json = json.loads(response)
+        dict_leadcard = dict(response_json.get("result"))
+        return dict_leadcard
+    except Exception as exc:
+        logger.error(exc)
+        return {}
 
 
 def get_lead_fields_data_from_bitrix(
@@ -209,8 +257,3 @@ def get_sources_data_from_bitrix(
     response = requests.post(v_in_s_wehook_url)
     js = response.json().get("result")
     return js
-
-
-# if __name__ == "__main__":
-#     print_lead_fields_data_from_bitrix()
-#     print_sources_data_from_bitrix()

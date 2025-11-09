@@ -109,3 +109,8 @@ def is_url_correct(
 ) -> bool:
     pattern = re.compile(r'^(?:https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?::\d+)?(?:/.*)?|tg://[a-zA-Z0-9_/=?&-]+)$')
     return bool(re.match(pattern, url))
+
+
+def datetime_now() -> str:
+    """Alias for - datetime.now().strftime("%d.%m.%Y %H:%M:%S")"""
+    return datetime.now().strftime("%d.%m.%Y %H:%M:%S")
