@@ -124,3 +124,8 @@
 1. Разработал класс `extensions.bitrix.types.Bitrix24FieldsBodyGenerator` для генерации полей под ключ `fields`
 2. Разработал модуль `extensions.bitrix.universal` с одним методом `send_data_to_bitrix` который отправляет поля по `webhook_url`. А сборку `url` и `fields` выделил в классы
 3. Добавил пустышки `extensions.lavatop.schemas` и `extensions.lavatop.utils`
+
+## 11.11.25 00:00
+
+1. в `extensions.bitrix.types` использовал `staticmethod` вместо `classmethod`. Поле `**FIELDS` сделал `ADDITION_FIELDS`
+
