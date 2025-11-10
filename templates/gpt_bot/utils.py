@@ -1,4 +1,4 @@
-from ...custom_logger import logger
+from loguru import logger
 from .admin import G4F_CLIENT, NEURO_MODELS
 
 

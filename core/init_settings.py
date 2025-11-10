@@ -1,6 +1,5 @@
 import json
 
-from typing import Optional
 from aiogram import Dispatcher
 from aiogram.fsm.storage.redis import RedisStorage
 from sqlalchemy import URL
@@ -16,7 +15,7 @@ class ProjectSettings:
     __instance = None
     __dotenv_loaded: bool = False
     LOGGING_LEVEL: int = None
-    BOT_TOKEN: Optional[str] = None
+    BOT_TOKEN: str | None = None
     DATABASE_MANAGMENT_SYSTEM: str = None
     DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER: str = None
     DATABASE_NAME: str = None
@@ -25,8 +24,8 @@ class ProjectSettings:
     HOST: str = None
     PORT: str = None
     SEND_REPORT: bool = None
-    bot: Optional[CustomBot] = EmptyBot()
-    dispatcher: Optional[Dispatcher] = None
+    bot: CustomBot | None = EmptyBot()
+    dispatcher: Dispatcher | None = None
     ENGINE: AsyncEngine = None
     bot_async_sessionmaker: async_sessionmaker
     LOGGER_ASYNC_SESSIONMAKER: async_sessionmaker
@@ -51,7 +50,7 @@ class ProjectSettings:
                 cls.bot = CustomBot(cls.BOT_TOKEN)
                 cls.shared_redis = Redis(host="127.0.0.1")
                 cls.dispatcher = Dispatcher(storage=RedisStorage(redis=cls.shared_redis))
-            
+
             cls.ENGINE = create_async_engine(
                 url = URL.create(
                     drivername=f"{cls.DATABASE_MANAGMENT_SYSTEM}+{cls.DATABASE_MANAGMENT_SYSTEM_ASYNC_DRIVER}",

@@ -109,3 +109,12 @@
 1. в `utils` добавил функцию-алиас `datetime_now`
 2. в `extensions.bitrix.lead` добавил функцию `update_field_in_bitrix`
 
+## 10.11.25 08:21
+
+1. Выделил блок `core` и переписал все импорты
+2. Полностью избавился от start imports
+
+
+## 10.11.25 16:54
+1. в `core.utils` поправил импорт `from init_settings` на `from .init_settings`
+2. Добавил импорты `logger` и `private_chat` в `__init__.py` и `core.__init__.py`

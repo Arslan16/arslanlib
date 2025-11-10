@@ -3,7 +3,7 @@ import asyncio
 from typing import Any
 
 from aiogram.exceptions import TelegramRetryAfter
-from aiogram.types import CallbackQuery, Message, FSInputFile, ContentType
+from aiogram.types import CallbackQuery, Message, ContentType
 from sqlalchemy import update, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,13 +53,6 @@ async def send_plain_text_to_admin(v_in_msg: str) -> None:
                 logger.error(exc)
     except Exception as exc:
         await write_log_error(exc)
-
-
-async def send_excel_to_user(
-    v_in_i_user_id: int,
-    v_in_s_file_path: str
-):
-    await ProjectSettings.bot.send_document(v_in_i_user_id, FSInputFile(v_in_s_file_path))
 
 
 async def is_user_in_channel(

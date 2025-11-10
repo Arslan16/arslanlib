@@ -1,7 +1,7 @@
 from sqlalchemy import Column, BigInteger, Integer, String, DateTime
 from datetime import datetime
 
-from ...models import Table
+from ...core import Table
 
 
 class QuestionsTableBase(Table):

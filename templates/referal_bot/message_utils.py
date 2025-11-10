@@ -2,16 +2,16 @@ from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
-from ...init_settings import ProjectSettings
-from ...custom_logger import (
+from ...core import (
+    ProjectSettings,
     log_i_user_id,
     user,
     username_if_exists,
     write_log_info,
     standart_user_arguments,
-    write_log_error
+    write_log_error,
+    get_client
 )
-from ...database_utils import get_client
 from .keyboards import get_money_output_admin_approve_keyboard
 from .source import approve_money_output_key
 from .model_bases import ClientTableReferalBase

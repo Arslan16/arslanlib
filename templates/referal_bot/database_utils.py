@@ -1,15 +1,15 @@
 from sqlalchemy import select, update, exists
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...custom_logger import (
+from ...core import (
     log_i_user_id,
     logger,
     successful_save,
     write_log_error,
     write_log_info,
+    debug_compile_sql_queries,
+    models_registrator
 )
-from ...models import debug_compile_sql_queries
-from ...model_registry import models_registrator
 
 
 async def get_client_balance(

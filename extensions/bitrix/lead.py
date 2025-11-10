@@ -2,9 +2,12 @@ import subprocess
 import requests
 import json
 
-from ...message_utils import send_plain_text_to_admin
-
-from ...custom_logger import write_log_error, write_log_info, logger
+from ...core import (
+    send_plain_text_to_admin,
+    write_log_error,
+    write_log_info,
+    logger
+)
 
 
 # Send data to bitrix url:
@@ -29,10 +32,10 @@ async def send_data_to_bitrix(
 
         s_email = dict_referal_data.get('s_email') if dict_referal_data.get("s_email") else "empty@example.com" # исправлено 's_email' на 'email'
         s_email = s_email.replace('\n', '').replace('\r', '').replace('\t', '') if s_email else ''
-        
-        AGENT_INFO = f""
+
+        s_agent_info = ""
         if dict_sponsor_data != {} and dict_sponsor_data is not None:
-            AGENT_INFO = (
+            s_agent_info = (
                 f"i_user_id:{dict_referal_data['i_user_id']},"
                 f"i_parent_id:{dict_sponsor_data.get('i_user_id')},"
                 f"s_name:{dict_sponsor_data.get('s_name')},"
@@ -51,14 +54,14 @@ async def send_data_to_bitrix(
             "OPPORTUNITY": 0,
             "PHONE": [{{ "VALUE": "{s_phone_number}", "VALUE_TYPE": "WORK" }}],
             "EMAIL": [{{ "VALUE": "{s_email}", "VALUE_TYPE": "WORK" }}],
-            "{v_in_s_agent_info_field_id}": "{AGENT_INFO}"
+            "{v_in_s_agent_info_field_id}": "{s_agent_info}"
           }},
           "params": {{
             "REGISTER_SONET_EVENT": "Y"
           }}
         }}' '{v_in_s_webhook_url}'"""
         await write_log_info(
-            f"Сформированный curl",
+            "Сформированный curl",
             {
                 "data": {
                     "s_name": s_name,
@@ -74,7 +77,7 @@ async def send_data_to_bitrix(
 
         if response_json.get('error_description'):
             await write_log_error(
-                f"Ошибка CRM при создании лида",
+                "Ошибка CRM при создании лида",
                 {
                     "data": {
                         "s_name": s_name,
@@ -113,7 +116,7 @@ async def update_leadcard_in_bitrix(
         s_phone_number = dict_referal_data.get('s_phone_number')
         s_phone_number = s_phone_number.replace('\n', '').replace('\r', '').replace('\t', '') if s_phone_number else ''
 
-        s_email = dict_referal_data.get('s_email') if dict_referal_data.get("s_email") else "empty@example.com" # исправлено 's_email' на 'email'
+        s_email = dict_referal_data.get('s_email') if dict_referal_data.get("s_email") else "empty@example.com"
         s_email = s_email.replace('\n', '').replace('\r', '').replace('\t', '') if s_email else ''
 
         curl_command = f"""curl -v -X POST -H "Content-type: application/json" -d '{{
@@ -133,7 +136,7 @@ async def update_leadcard_in_bitrix(
             }}
           }}' '{v_in_s_webhook_url}?id={v_in_i_leadcard_id}'"""
         await write_log_info(
-            f"Сформированный curl",
+            "Сформированный curl",
             {
                 "data": {
                     "s_name": s_name,
@@ -147,7 +150,9 @@ async def update_leadcard_in_bitrix(
         )
 
         if v_in_i_leadcard_id == -1:
-            await send_plain_text_to_admin(f"Ошибка CRM при обновлении лида. Карточка не была создана и не может быть обновлена")
+            await send_plain_text_to_admin(
+                "Ошибка CRM при обновлении лида. Карточка не была создана и не может быть обновлена"
+            )
         else:
             response = subprocess.check_output(curl_command, shell=True)
             response_json = json.loads(response)
@@ -192,7 +197,7 @@ async def update_field_in_bitrix(
             }}
           }}' '{v_in_s_webhook_url}'"""
         await write_log_info(
-            f"Сформированный curl",
+            "Сформированный curl",
             {
                 "data": {
                     "webhook_url": v_in_s_webhook_url
@@ -223,7 +228,7 @@ async def update_field_in_bitrix(
 
 def get_leadcard_data(
     v_in_leadcard_id: int,
-    v_in_s_webhook_url: str    
+    v_in_s_webhook_url: str
 ) -> dict:
     try:
         curl_command = f"""curl -v -X POST -H "Content-type: application/json" -d '{{
@@ -232,7 +237,7 @@ def get_leadcard_data(
                 "REGISTER_SONET_EVENT": "Y"
                 }}
             }}' '{v_in_s_webhook_url}'"""
-            
+
         response = subprocess.check_output(curl_command, shell=True)
         response_json = json.loads(response)
         dict_leadcard = dict(response_json.get("result"))

@@ -21,7 +21,7 @@ from sqlalchemy import (
     ARRAY
 )
 
-from ..models import Table, models_registrator
+from ..core import Table, models_registrator
 from .init_settings import AdminPanelProjectSettings
 
 
@@ -241,20 +241,20 @@ def decode_access_token(token: str):
         jwt_obj = jwt.JWT()
         jwk_obj = jwt.jwk.OctetJWK(AdminPanelProjectSettings.JWT_SECRET.encode())
         payload = jwt_obj.decode(token, jwk_obj, algorithms=["HS256"])
-        
+
         # Проверяем expiration time
         exp_timestamp = payload.get("exp")
         if exp_timestamp is None:
             raise jwt.exceptions.JWTException("Missing expiration time")
-            
+
         # Проверяем не просрочен ли токен
         exp_datetime = datetime.fromtimestamp(exp_timestamp)
         if datetime.now() > exp_datetime:
             raise jwt.exceptions.JWTException("Token expired")
-            
+
         return payload
-        
+
     except jwt.exceptions.JWTException as e:
         raise HTTPException(status_code=401, detail=f"Invalid token: {str(e)}")
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=401, detail="Invalid token")

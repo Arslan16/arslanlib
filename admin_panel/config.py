@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from ..init_settings import ProjectSettings
+from ..core import ProjectSettings
 
 
 CURRENT_DIR: Path = Path(__file__).resolve().parent

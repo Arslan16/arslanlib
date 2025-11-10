@@ -5,7 +5,7 @@ import re
 from fastapi import Request
 from urllib.parse import quote_plus
 
-from ...custom_logger import write_log_error, write_log_info
+from ...core import write_log_error, write_log_info
 from .schemas import WebhookDataPydanticModel
 
 
