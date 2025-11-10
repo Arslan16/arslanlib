@@ -5,7 +5,7 @@ from aiogram import F
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import timedelta, datetime, time
 
-from init_settings import ProjectSettings
+from .init_settings import ProjectSettings
 
 from .model_bases import Table
 from .custom_logger import write_log_error
