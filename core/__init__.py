@@ -9,6 +9,7 @@ from .custom_bot import CustomBot
 from .custom_logger import (
     log_i_user_id,
     user,
+    logger,
     standart_user_arguments,
     username_if_exists,
     successful_delete,
@@ -58,6 +59,7 @@ from .source import (
     dict_russian_content_types
 )
 from .utils import (
+    private_chat,
     save_tabledata_to_excel,
     export_from_table_and_send,
     get_date_by_weekday,
@@ -65,10 +67,16 @@ from .utils import (
     is_url_correct,
     datetime_now
 )
+from .exceptions import (
+    DotenvFileNotFoundError,
+    DotenvVariableRequiredError,
+    TableNotRegistredError
+)
 
 
 __all__ = [
     "admin_rt",
+    "private_chat",
     "unknown_message_rt",
     "execute_sql_from_file",
     "CustomBot",
@@ -79,6 +87,7 @@ __all__ = [
     "successful_delete",
     "successful_save",
     "successful_update",
+    "logger",
     "save_to_t_log",
     "write_log_error",
     "write_log_info",
@@ -112,5 +121,8 @@ __all__ = [
     "get_date_by_weekday",
     "is_number_correct",
     "is_url_correct",
-    "datetime_now"
+    "datetime_now",
+    "DotenvFileNotFoundError",
+    "DotenvVariableRequiredError",
+    "TableNotRegistredError"
 ]

@@ -1,4 +1,6 @@
 from .core import (
+    private_chat,
+    logger,
     admin_rt,
     unknown_message_rt,
     execute_sql_from_file,
@@ -51,6 +53,8 @@ from . import extensions
 
 
 __all__ = [
+    "private_chat",
+    "logger",
     "templates",
     "admin_panel",
     "extensions",
