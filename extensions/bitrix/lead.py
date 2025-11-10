@@ -134,7 +134,7 @@ async def update_leadcard_in_bitrix(
             "params": {{
               "REGISTER_SONET_EVENT": "Y"
             }}
-          }}' '{v_in_s_webhook_url}?id={v_in_i_leadcard_id}'"""
+          }}' '{v_in_s_webhook_url}'"""
         await write_log_info(
             "Сформированный curl",
             {

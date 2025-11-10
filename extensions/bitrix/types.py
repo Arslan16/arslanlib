@@ -1,4 +1,74 @@
-class Bitrix24UrlManager:
+class Bitrix24FieldsBodyGenerator:
+    @classmethod
+    def generate(
+        TITLE: str = None,
+        NAME: str = None,
+        SOURCE_ID: str | None = None,
+        CATEGORY_ID: str | None = None,
+        PHONE: list[dict] | None = None,
+        EMAIL: list[dict] | None = None,
+        CURRENCY_ID: str | None = "RUB",
+        OPPORTUNITY: int | None = 0,
+        ASSIGNED_BY_ID: int | None = 1,
+        OPENED: str | None = "Y",
+        STATUS_ID: str | None = "NEW",
+        **FIELDS
+    ) -> dict:
+        dict_fields: dict = {
+            "TITLE": TITLE,
+            "NAME": NAME,
+            "SOURCE_ID": SOURCE_ID,
+            "CATEGORY_ID": CATEGORY_ID,
+            "PHONE": PHONE,
+            "EMAIL": EMAIL,
+            "CURRENCY_ID": CURRENCY_ID,
+            "OPPORTUNITY": OPPORTUNITY,
+            "ASSIGNED_BY_ID": ASSIGNED_BY_ID,
+            "OPENED": OPENED,
+            "STATUS_ID": STATUS_ID
+        }
+        l_keys_for_del: list[str] = []
+        for key, value in dict_fields.items():
+            if value is None:
+                l_keys_for_del.append(key)
+        for key in l_keys_for_del:
+            dict_fields.pop(key)
+        for key, value in FIELDS:
+            dict_fields[key] = value
+
+        return dict_fields
+
+    @classmethod
+    def generate_phone_field(
+        *v_in_l_phones
+    ) -> list[dict[str, str]]:
+        l_dict_phones: list[dict[str, str]] = []
+        
+        for s_phone_number in v_in_l_phones:
+            dict_phone: dict[str, str] = {
+                "VALUE": str(s_phone_number),
+                "VALUE_TYPE": "WORK"
+            }
+            l_dict_phones.append(dict_phone)
+        return l_dict_phones
+
+    @classmethod
+    def generate_email_field(
+        *v_in_l_emails
+    ) -> list[dict[str, str]]:
+        l_dict_emails: list[dict[str, str]] = []
+        
+        for s_phone_number in v_in_l_emails:
+            dict_email: dict[str, str] = {
+                "VALUE": str(s_phone_number),
+                "VALUE_TYPE": "WORK"
+            }
+            l_dict_emails.append(dict_email)
+        return l_dict_emails
+
+
+
+class Bitrix24UrlManager(Bitrix24FieldsBodyGenerator):
     def __init__(self, base_url: str):
         self.base_url = base_url
 

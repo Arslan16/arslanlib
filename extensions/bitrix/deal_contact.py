@@ -141,8 +141,7 @@ async def send_data_to_bitrix(
 
 async def update_contact_in_bitrix(
     v_in_s_webhook_url: str,
-    v_in_dict_referal_data: dict,
-    v_in_contact_id
+    v_in_dict_referal_data: dict
 ):
     try:
         s_phone_number = v_in_dict_referal_data.get("s_phone_number")
@@ -156,7 +155,7 @@ async def update_contact_in_bitrix(
             "params": {{
               "REGISTER_SONET_EVENT": "Y"
             }}
-          }}' '{v_in_s_webhook_url}?ID={v_in_contact_id}'"""
+          }}' '{v_in_s_webhook_url}'"""
         await write_log_info(
             f"Сформированный Курл {curl_command}",
             {
@@ -192,7 +191,6 @@ async def update_contact_in_bitrix(
 async def update_deal_in_bitrix(
     v_in_s_webhook_url: str,
     dict_referal_data: dict,
-    v_in_i_deal_id,
     dict_sponsor_data: dict = {},
     v_in_s_lead_history:str="",
     v_in_s_source_id: int | str = "",
@@ -223,7 +221,7 @@ async def update_deal_in_bitrix(
             "params": {{
               "REGISTER_SONET_EVENT": "Y"
             }}
-          }}' '{v_in_s_webhook_url}?ID={v_in_i_deal_id}'"""
+          }}' '{v_in_s_webhook_url}'"""
         await write_log_info(
             "Сформированный курл на обновление",
             {
@@ -260,7 +258,8 @@ async def update_deal_in_bitrix(
                     "s_gb_name": s_gb_name,
                     "s_phone_number": s_phone_number,
                     "s_email": s_email
-                }
+                },
+                "webhook_url": v_in_s_webhook_url
             }
         )
 
@@ -271,11 +270,10 @@ async def get_deal_data(
 ) -> dict:
     try:
         curl_command = f"""curl -v -X POST -H "Content-type: application/json" -d '{{
-                "id": "{v_in_deal_id}",
                 "params": {{
                 "REGISTER_SONET_EVENT": "Y"
                 }}
-            }}' '{v_in_s_webhook_url}/crm.deal.get.json'"""
+            }}' '{v_in_s_webhook_url}'"""
         response = subprocess.check_output(curl_command, shell=True)
         response_json = json.loads(response)
         dict_leadcard = dict(response_json.get("result"))
@@ -291,18 +289,18 @@ async def get_deal_data(
         await write_log_error(
             exc,
             {
-                "v_in_deal_id": v_in_deal_id
+                "v_in_deal_id": v_in_deal_id,
+                "webhook_url": v_in_s_webhook_url
             }
         )
 
 
 async def get_contact_data(
-    v_in_contact_id: int,
     v_in_s_webhook_url: str
 ) -> dict:
     try:
         curl_command = f"""curl -v -X POST -H "Content-type: application/json"\
-            '{v_in_s_webhook_url}?id={v_in_contact_id}'"""
+            '{v_in_s_webhook_url}'"""
 
         response = subprocess.check_output(curl_command, shell=True)
         response_json = json.loads(response)
@@ -310,13 +308,13 @@ async def get_contact_data(
             "Запрос на данные контакта",
             {
                 "response_json": response_json,
-                "v_in_contact_id": v_in_contact_id
+                "webhook_url": v_in_s_webhook_url
             }
         )
         dict_leadcard = dict(response_json.get("result"))
         return dict_leadcard
     except Exception as exc:
-        await write_log_error(exc, {"v_in_contact_id": v_in_contact_id})
+        await write_log_error(exc, {"webhook_url": v_in_s_webhook_url})
 
 
 def print_lead_fields_data_from_bitrix(
