@@ -30,7 +30,7 @@ def get_current_user(request: Request):
             detail="Missing token",
             headers={"location": "/login"}
         )
-    
+
     try:
         payload = decode_access_token(token)
         username = payload.get("sub")

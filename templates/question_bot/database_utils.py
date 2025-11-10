@@ -1,13 +1,13 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...custom_logger import (
+from ...core import (
     log_i_user_id,
     write_log_error,
     write_log_info,
-    successful_save
+    successful_save,
+    models_registrator
 )
-from ...model_registry import models_registrator
 
 
 async def get_question(

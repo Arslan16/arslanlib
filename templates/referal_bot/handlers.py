@@ -1,20 +1,20 @@
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...init_settings import ProjectSettings
-from ...custom_logger import (
+from ...core import (
+    ProjectSettings,
     logger,
     log_i_user_id,
     user,
     write_log_info,
-    standart_user_arguments
+    standart_user_arguments,
+    send_message_to_admin,
+    get_message_value,
+    get_client,
+    private_chat
 )
-from ...message_utils import send_message_to_admin
-from ...database_utils import get_message_value, get_client
-from ...utils import private_chat
 
 from .states import MoneyOutputState
 from .database_utils import get_client_balance, update_client_balance
@@ -66,7 +66,11 @@ async def get_money_btn_handler(
             }
         )
         s_balance_zero = await get_message_value(REFERAL_TEXTS.BALANCE_ZERO, session)
-        await ProjectSettings.bot.send_message(callback.from_user.id, s_balance_zero, reply_markup=get_back_to_profile_keyboard())
+        await ProjectSettings.bot.send_message(
+            callback.from_user.id,
+            s_balance_zero,
+            reply_markup=get_back_to_profile_keyboard()
+        )
 
 
 @money_output_rt.callback_query(MoneyOutputState.choose_money_output_type, F.data.contains("output_type"))

@@ -30,7 +30,7 @@ async def set_standart_dispatcher_settings():
 async def setup_base_project_settings(
     v_in_logging_level: int = logging.INFO,
     v_in_bool_send_report_to_bug_report_chat: bool = True
-):  
+):
     ProjectSettings.set_logging_level(v_in_logging_level)
     ProjectSettings.set_send_report(v_in_bool_send_report_to_bug_report_chat)
     init_loguru_logging(ProjectSettings.LOGGING_LEVEL)

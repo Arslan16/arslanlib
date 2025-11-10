@@ -2,15 +2,16 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...init_settings import ProjectSettings
-from ...custom_logger import (
+from ...core import (
+    ProjectSettings,
+    send_message_to_admin,
     log_i_user_id,
     logger,
     user,
     write_log_info,
     standart_user_arguments
 )
-from ...message_utils import send_message_to_admin
+
 from .states import QuestionState
 from .database_utils import get_question
 

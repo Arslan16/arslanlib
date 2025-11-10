@@ -1,8 +1,10 @@
 from datetime import datetime
 from sqlalchemy import Column, BigInteger, String, DateTime
 
-from ...models import Table
-from ...model_bases import BotTableBase
+from ...core import (
+    Table,
+    BotTableBase
+)
 
 
 class ClientTableReferalBase(Table):
