@@ -1,5 +1,5 @@
 class Bitrix24FieldsBodyGenerator:
-    @classmethod
+    @staticmethod
     def generate(
         TITLE: str = None,
         NAME: str = None,
@@ -12,7 +12,7 @@ class Bitrix24FieldsBodyGenerator:
         ASSIGNED_BY_ID: int | None = 1,
         OPENED: str | None = "Y",
         STATUS_ID: str | None = "NEW",
-        **FIELDS
+        ADDITION_FIELDS: dict | None = None
     ) -> dict:
         dict_fields: dict = {
             "TITLE": TITLE,
@@ -33,12 +33,12 @@ class Bitrix24FieldsBodyGenerator:
                 l_keys_for_del.append(key)
         for key in l_keys_for_del:
             dict_fields.pop(key)
-        for key, value in FIELDS:
-            dict_fields[key] = value
+        if isinstance(ADDITION_FIELDS, dict):
+            dict_fields.update(ADDITION_FIELDS)
 
         return dict_fields
 
-    @classmethod
+    @staticmethod
     def generate_phone_field(
         *v_in_l_phones
     ) -> list[dict[str, str]]:
@@ -52,7 +52,7 @@ class Bitrix24FieldsBodyGenerator:
             l_dict_phones.append(dict_phone)
         return l_dict_phones
 
-    @classmethod
+    @staticmethod
     def generate_email_field(
         *v_in_l_emails
     ) -> list[dict[str, str]]:
@@ -65,7 +65,6 @@ class Bitrix24FieldsBodyGenerator:
             }
             l_dict_emails.append(dict_email)
         return l_dict_emails
-
 
 
 class Bitrix24UrlManager(Bitrix24FieldsBodyGenerator):
