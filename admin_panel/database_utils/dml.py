@@ -11,8 +11,10 @@ from sqlalchemy.exc import (
     DBAPIError
 )
 
-from ...models import Table
-from ...custom_logger import write_log_error
+from ...core import (
+    Table,
+    write_log_error
+)
 
 
 async def get_total_count(

@@ -3,13 +3,13 @@ from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...utils import private_chat
-from ...custom_logger import (
+from ...core import (
+    private_chat,
+    send_message_to_admin,
     user,
     standart_user_arguments,
     write_log_info
 )
-from ...message_utils import send_message_to_admin
 from .states import QuestionState
 from .database_utils import save_to_t_answers, get_question
 from .message_utils import handle_question

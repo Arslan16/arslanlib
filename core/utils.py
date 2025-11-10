@@ -5,10 +5,11 @@ from aiogram import F
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import timedelta, datetime, time
 
+from init_settings import ProjectSettings
+
 from .model_bases import Table
 from .custom_logger import write_log_error
 from .database_utils import get_from_table_by_date_range
-from .message_utils import send_excel_to_user
 
 
 private_chat = F.chat.type == "private"
@@ -54,7 +55,7 @@ async def export_from_table_and_send(
     file_path = f"{v_in_i_user_id}_{v_in_table.__tablename__}.xlsx"
     await save_tabledata_to_excel(l_rows, file_path, v_in_table)
     # Отправка файла пользователю
-    await send_excel_to_user(v_in_i_user_id, file_path)
+    await ProjectSettings.bot.send_local_file(v_in_i_user_id, file_path)
     os.remove(file_path)
 
 

@@ -109,3 +109,7 @@
 1. в `utils` добавил функцию-алиас `datetime_now`
 2. в `extensions.bitrix.lead` добавил функцию `update_field_in_bitrix`
 
+## 10.11.25 08:21
+
+1. Выделил блок `core` и переписал все импорты
+2. Полностью избавился от start imports

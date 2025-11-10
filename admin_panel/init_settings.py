@@ -1,18 +1,20 @@
-from typing import Optional
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from dotenv import get_key as gk, load_dotenv
 
-from ..init_settings import ProjectSettings
-from ..exceptions import DotenvFileNotFoundError, DotenvVariableRequiredError
+from ..core import (
+    ProjectSettings,
+    DotenvFileNotFoundError,
+    DotenvVariableRequiredError
+)
 
 
 class AdminPanelProjectSettings(ProjectSettings):
     __instance = None
     __dotenv_loaded: bool = False
-    ADMIN_PANEL_LOGIN: Optional[str]
-    ADMIN_PANEL_PASSWORD: Optional[str]
-    JWT_SECRET: Optional[str]
+    ADMIN_PANEL_LOGIN: str | None
+    ADMIN_PANEL_PASSWORD: str | None
+    JWT_SECRET: str | None
     LOGGER_ASYNC_SESSIONMAKER: async_sessionmaker
     ADMIN_PANEL_ASYNC_SESSION_MAKER: async_sessionmaker
 

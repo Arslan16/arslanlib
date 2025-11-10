@@ -6,6 +6,10 @@ from fastapi.exceptions import HTTPException
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...core import (
+    Table,
+    models_registrator
+)
 from ..database_utils.dml import (
     create_row,
     delete_row,
@@ -15,9 +19,6 @@ from ..database_utils.dml import (
     get_total_count,
     update_row,
 )
-from ...models import Table
-from ...model_registry import models_registrator
-
 from ..utils import map_columns_to_table_types
 
 from ..config import TEMPLATES
