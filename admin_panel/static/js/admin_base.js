@@ -65,7 +65,8 @@ async function fillTable(tableName) {
     if (response.ok) {
         tablePlaceHolder.innerHTML = await response.text();
     } else {
-        console.log(response.text());
+        const response_json = await response.json();
+        window.location.href = response_json.redirect;
     }
 }
 

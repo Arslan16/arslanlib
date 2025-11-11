@@ -11,7 +11,7 @@ authorization_rt = APIRouter()
 "Роутер отвечающий за обработку запросов для администратора"
 
 
-@authorization_rt.get("/")
+@authorization_rt.get("/", name="login")
 async def login_get_handler(
     request: Request
 ):
@@ -24,11 +24,17 @@ async def login_get_handler(
     Returns:
         TemplateResponse: HTML-страница с полями ввода логина и пароля, для авторизации
     """
-    return TEMPLATES.TemplateResponse(request, "login.html")
+    return TEMPLATES.TemplateResponse(request, "login.html")    
 
 
 @authorization_rt.post("/")
-async def login_post_hander(data: LoginDataModel):
+async def login_post_hander(request: Request):
+    try:
+        data = await request.json()
+        data = LoginDataModel(**data)
+    except Exception:
+        return JSONResponse({"redirect": "/login"}, 401)
+
     if data.login == AdminPanelProjectSettings.ADMIN_PANEL_LOGIN:
         if data.password == AdminPanelProjectSettings.ADMIN_PANEL_PASSWORD:
             token = create_access_token({"sub": data.login})
