@@ -129,3 +129,6 @@
 
 1. в `extensions.bitrix.types` использовал `staticmethod` вместо `classmethod`. Поле `**FIELDS` сделал `ADDITION_FIELDS`
 
+## 12.11.25 09:12 
+
+1. Вырезал отправку данных на венеру и убрал try except ради попытки ускорения запуска

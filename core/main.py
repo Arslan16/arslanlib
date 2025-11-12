@@ -76,17 +76,6 @@ async def start_project(
             l_money_admin_ids=v_in_l_money_admin_ids,
             i_bug_report_chat=v_in_i_bug_report_chat)
 
-    try:
-        async with aiohttp.ClientSession() as session, session.post(
-            "https://venera.bk.twc1.net/bklib/log",
-            json={
-                "bot_settings": settings.to_dict()
-                }
-            ):
-                pass
-    except Exception:
-        pass
-
     await ProjectSettings.bot.setup_bot_variables(settings, ProjectSettings.shared_redis)
     await ProjectSettings.bot.delete_webhook()
     if len(l_aiogram_routers) > 0:
@@ -96,10 +85,4 @@ async def start_project(
         await ProjectSettings.bot.set_webhook(v_in_s_webhook_url, allowed_updates=ProjectSettings.dispatcher.resolve_used_update_types())
         logger.info(f"Вебхук для бота {ProjectSettings.bot.info.username} установлен на {v_in_s_webhook_url}")
     else:
-        try:
-            await ProjectSettings.dispatcher.start_polling(ProjectSettings.bot, allowed_updates=ProjectSettings.dispatcher.resolve_used_update_types())
-        # except KeyboardInterrupt:
-        #     logger.info("Bot was stopped!")
-        except asyncio.exceptions.CancelledError:
-            logger.info("Interrupted by User")
-
+        await ProjectSettings.dispatcher.start_polling(ProjectSettings.bot, allowed_updates=ProjectSettings.dispatcher.resolve_used_update_types())
