@@ -1,6 +1,4 @@
 import logging
-import aiohttp
-import asyncio
 from aiogram import Dispatcher, Router
 from sqlalchemy import select
 
